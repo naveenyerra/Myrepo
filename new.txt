@@ -1,0 +1,220 @@
+Hi, I'm Rahul Vishwakarma, 
+
+a Linux System admistraor  with 6 years of IT experience managing large-scale enterprise environments.
+
+I started my career at Wipro as a Senior Project Engineer, where I handled VMware virtualization and
+Linux administration activities.
+
+Currently I'm working at Amdocs as a Unix Engineer, where I manage 5000+ servers across 5 customers. 
+My day-to-day responsibilities include
+ patch management,
+ LVM storage management, 
+ server provisioning and decommissioning,
+ and infrastructure troubleshooting to ensure high availability.
+ 
+On the automation side, I have good hands-on experience with Ansible and Jenkins.
+I built an end-to-end LVM management and patching pipeline in Jenkins which reduced team efforts by 50%.
+
+
+I also Experties  with VMware virtualization,hands-on experience Kubernetes and OpenShift.
+
+I hold three certifications — RHCSA, RHCE and AWS Cloud Practitioner.
+
+I'm now looking to take my Linux and automation expertise to the next level.
+
+------------------------------------------------------------------------------------
+
+Based on CIS RHEL benchmarks encoded into our Ansible hardening role at Amdocs:
+Network hardening via /etc/sysctl.conf (persistent via sysctl -p):
+- net.ipv4.ip_forward = 0 (disable IP forwarding unless the server is a router).
+
+- net.ipv4.conf.all.accept_redirects = 0 (disable ICMP redirects).
+- net.ipv4.conf.all.rp_filter = 1 (enable reverse path filtering).
+
+SSH hardening in /etc/ssh/sshd_config:
+- PermitRootLogin no, PasswordAuthentication no, Protocol 2.
+- ClientAliveInterval 300, ClientAliveCountMax 2 (disconnect idle sessions after 10 minutes).
+- AllowGroups sshusers (whitelist which groups can SSH).
+
+User and access control:
+- Remove or lock unused default accounts.
+- Set password complexity in /etc/security/pwquality.conf (minimum length, complexity rules).
+- Configure sudo with least privilege — log all sudo usage.
+
+Service hardening:
+
+- Disable and mask unused services: bluetooth, cups, avahi-daemon, postfix (if not needed).
+- Enable firewalld with default-deny policy, open only explicitly required ports.
+
+Filesystem security:
+- Mount /tmp, /var/tmp, and /home with noexec, nosuid, nodev options.
+- Set umask 027 for system accounts.
+- Enable and configure auditd for logging privileged commands, file access, and auth events.
+SELinux: verify Enforcing mode is active. All of these steps are automated in our Ansible hardening role.
+
+Application Slow
+      ↓
+Check load average
+      ↓
+High CPU? ──────→ Find process → Kill/Optimize
+      ↓                        → Upgrade instance
+High Memory? ───→ Check OOM → Restart app
+      ↓                     → Upgrade instance
+High IO wait? ──→ Check disk → Upgrade EBS
+      ↓                      → Fix logging
+Network issue? ─→ Check DNS → Fix resolv.conf
+      ↓                     → Check SG rules
+DB slow? ───────→ Check RDS → Add read replica
+      ↓                     → Add caching
+CPU Credits? ───→ T-series  → Enable unlimited
+                            → Change instance
+							 
+							 
+------------------------------------------------------------------------------------
+							 
+BOOT ISSUE? → Check GRUB → Emergency mode → Rebuild initramfs → Set default kernel
+
+DISK FULL? → df -h → Find large files → Check deleted but open → Clean logs/cache
+
+HIGH LOAD? → vmstat → CPU or I/O? → Find top processes → Kill/restart/optimize
+
+NO NETWORK? → ip link → Interface UP? → IP config → Gateway test → DNS check
+
+SERVICE FAIL? → systemctl status → Check logs → Config test → SELinux/Firewall
+
+CAN'T SSH? → Service running? → User exists? → Permissions → SELinux → Logs
+
+SELINUX BLOCK? → ausearch → Fix contexts → Booleans → Custom policy
+
+SLOW AFTER UPDATE? → Check history → Kernel change? → Crypto policy → Rollback
+
+OOM KILLS? → free -h → Find hogs → Add swap → Limit memory → Fix leak
+
+NO DNS? → resolv.conf → nmcli DNS → Test servers → nsswitch → Restart
+
+ 
+-------------------------------------------------------------------------------
+
+How you will plan for 5000+ servers. -- First dev, test , then prod 
+
+Have you joined the CAB -- What to answer when customer asked for worst cases.
+
+-------------------------------------------------------------------------------
+
+generate random password : openssl rand -base64 16
+
+How you will check  how many users was logged in on server ?
+ANS : last command 
+
+How you will check  how many users are logged in on server ?
+Ans : w or who command 
+
+--------------------------------------
+
+A user has deleted some files how you will identify who did it ?
+
+# 
+Ans : Check the audit.log  /var/log/audit/audit.log  and serach for delete.
+
+---------------------------------------
+
+vgexport : 
+
+unmount the filesystem 
+deactivate the LV (lvchange -an /lvdetails )and then vgexport export.
+
+Attched the physical disk on another server.
+
+scan the VG # vgscan 
+after that vgimport 
+
+---------------------------------------------------------
+
+NFS Entry : 
+
+/etc/fstab   -- client end
+
+/etc/exports   -- on the server end 
+/data          192.168.1.0/24(rw,sync,no_root_squash)
+
+rw -- Read and write 
+sync : chages are being written in disk before server reply.
+no_root_squash  : root user on client = root user on server. its having full permission.
+root_squash   : Prevents client root from having root access on server , using user as nfsnobody .
+all_squash  : ALL users on client mapped to anonymous user
+
+fstab entry :
+
+/mnt/data    nfs    hard,intr    0    0  
+
+first 0 : Do not take dump backup.
+Second 0  : Do not check file system on boot.
+
+2049 is port.
+
+Diff between NFS3 and NFS4 :   
+
+NFS3 : use multiple port ans service , like rpc bind , mountd and nfs , 
+this is state less , like if server is being rebooted then if will again forgot the client state.
+
+NFS4 : its using the sigle port 2049 , statefull , auto restore the client state after the server reboot.
+only one service NFS.
+
+On the client check if NFS share is comming :
+showmount -e <IP>
+
+
+----------------------------------------------------------------------   ---
+How You will upgrade RHEL 7 to 9 
+
+We cant directly do the upgrade from 7 to 9 
+first we have to upgrade to 7-8 leatest version.
+
+Plan:
+pre-upgrade 
+Step 1 :
+in the pre-upgrade phase we will document the system information like 
+OS version, CPU memory, disk info , running services and RPMs details.
+
+Step 2 : check the system requirements 
+
+Step 3 : Take backup of server.
+in  AWS : Create AMI of  that EC2 and take the snapshot of EBS.
+
+In case of Vmware take the snapshot of Vm before upgrade
+
+Step 4 : Submit the change control for upgrade and get it approved.
+
+Validate pre-reqiuties before upgrade, Like subcriptions status 
+
+Intsall leap  upgrade rpm > do the leapp preupgrade -- fix the inhabitors if any -- once all good perform 
+
+leapp upgrade   > once done reboot the server and do the post check .
+
+---------------------------------------------------------------
+
+Issues or challanges i faced :
+
+1. The most common while doing the upgrade is inhabitors -- to fix and check the logs and fix based on suggesstion.
+
+2. after leap upgrade ssh is not working 
+
+Check the sshd status, verify the ssh access for root in permit root login. 
+check the configration file of network .
+
+===================================
+
+After boot EC2 not comming in NW 
+
+----------
+High IO :
+iostate -xz 1 
+sar -d 1 5 
+vmstat 1
+iotop
+lsod +D /mountpoint 
+
+From the AWS , Cloudwatch metrix , volume readwrite ops, 
+
+Change the EBS type from gp2-gp3 
+-------------------------------------------------------------

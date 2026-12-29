@@ -1,0 +1,120 @@
+How you will check load on server ?
+
+Ans : use top, uptime 
+
+load average: 
+
+0.53, one min
+0.37, 5 mins 
+0.39, 15 mins
+
+-------------------------------------------------------------------
+How you will calculate load ?
+
+Ans : Load on server = load avg / cpu count 
+
+If load avg > cpu  --> high load 
+load avg < cpu     --> normal 
+load avg = cpu count  --> fully utilized.
+
+[root@RHEL-Server ~]# nproc
+4
+[root@RHEL-Server ~]# uptime
+ 20:11:48 up 32 min,  3 users,  load average: 0.53, 0.37, 0.39
+[root@RHEL-Server ~]#
+
+-----------------------------------------------------------------
+How you will trubleshoot HighLoad ?
+
+Confirm Load with uptime command.
+Check CPU Usage (Is CPU the problem?) 
+#top 
+
+look for %CPU and memory 
+if CPU is high , check the CPU process.
+If Memory is high check the Memory process and usages using "free -g" command.
+#ps -eo pid,ppid,cmd,%cpu,%mem --sort=-%cpu | head   -- Sort by CPU 
+#ps -eo pid,ppid,cmd,%cpu,%mem --sort=-%mem | head   -- Sort by Memory
+
+
+If wa/io wait is high -- its means disk issue.
+
+check CPU and io wait using vmstat command, look for r and b value.
+
+r → running processes
+b → blocked (waiting for I/O)
+
+If r is high   >>> Means CPU overload   
+If b is high   >>> Means disk issue 
+
+Now Suppose if b value is high (more process waiting for io)
+# iostat -x 1  
+
+Look for:
+%util → near 100% → disk busy 
+await → high → slow disk
+		   
+If disk is slow >>> Application will wait >> then load will increase.
+
+--------------------------------------------------
+
+Explain the  output  of  vmstat ?
+
+Vmstat shows system performance :  CPU , memory , SWAP, IO and processes.
+
+[root@RHEL-Server ~]# vmstat -w
+--procs-- -----------------------memory---------------------- ---swap-- -----io---- -system-- --------cpu--------
+   r    b         swpd         free         buff        cache   si   so    bi    bo   in   cs  us  sy  id  wa  st
+   1    0       503808       119340            4       529828   22   88   319    99  754 1094   2   2  96   0   0
+   
+
+processes :
+r -->  Running Processes (CPU Demand)
+b --> Blocked Processes  (Waiting for disk or I/O)
+
+Memory : 
+Swpd : Used swaped 
+free : Free RAM
+Buff : Buffer memory 
+cache : cache memory
+
+Swap :
+
+si : swap in 
+so : swap out 
+If si / so > 0   -- Then memory issue
+22/88 (0.25)  -->  In our case there is no memory issue.
+
+CPU :
+us → user CPU
+sy → system CPU
+id → idle
+wa → I/O wait
+
+----------------------------------------------------
+How to check per core cpu usages
+
+#mpstat -p ALL 
+
+❓ Server slow but CPU idle, why?
+
+Likely I/O bottleneck (check iostat, wa)
+
+❓ High load but low CPU usage?
+
+Processes waiting (I/O or locks)
+
+❓ System hanging intermittently?
+
+Check disk latency, memory, logs
+
+❓ One core at 100%, others idle?
+
+Single-threaded application issue
+
+----------------------------------------------------
+
+
+
+
+

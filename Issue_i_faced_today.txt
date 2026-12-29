@@ -1,0 +1,85 @@
+### Here I am going to wirte all the issue i faced today #####
+
+user is not able to access the cloudera application. they have added unix team on bridge.
+
+what i did ?
+1. connect on server,check the cloudera service, it was failed.
+2. i check service log.
+# journalctl -u servicename 
+Found that services failed due to /opt , input out error.
+3. checked the status of /opt fs.
+df -h /opt 
+opt: Input/output error
+ls /opt 2>&1
+ls: cannot access '/opt': Input/output error
+# xfs_info /dev/mapper/vg00-opt 2>&1
+/opt: Input/output error
+
+check kernel log and found.
+
+ dmesg | tail -30 | grep -iE "xfs|error|vg00|dm-6|opt"
+[22131584.645007] XFS (dm-6): Corruption of in-memory data (0x8) detected at xfs_trans_cancel+0xc6/0x130 [xfs] (fs/xfs/xfs_trans.c:958).  Shutting down filesystem
+
+Found that fs is currpted.
+
+------------------------
+
+as we cant repair fs online. Inform application team to stop thier application. they were not able to stop the services via cloaudarea portal as service it self hosted on /opt.
+
+I identied what runninmg on server in /opt mount.
+# fuser -vm /opt   ---> m --mount point and v -verbose.
+# ps -ef | grep "opt"
+# lsof /opt
+
+after cleanup the process we did.
+# unmount /opt  -- Unmounted successfully
+# xfs_repair /dev/mapper/vg00-opt
+xfs_repair: cannot open /dev/mapper/vg00-opt: Device or resource busy  
+
+#dmsetup info vg00-opt | grep "Open count"     ---> dmsetup is a low level lvm management tool.
+Open count:        1
+
+Found the open count.
+dmsetup remove --force vg00-opt   --- this will remove from kernel level
+lvchange -ay vg00/opt
+dmsetup info vg00-opt | grep "Open count"   # must be 0
+
+Now do the xfs_repair -L <lvpath>
+
+If dmsetup is also not working then reboot the server.
+
+step 1: Comment the /opt in fstab.
+reboot.
+unhash the entry. 
+mount /opt & umount /opt
+xfs_reapir <path>
+verify.
+
+Note : Raise a emergancy CRQ to cover this all.
+
+
+-----------------------------------------
+
+A junior has removed the /etc/passwd , immediately users faced issue with login.
+
+I restore from bkp .  reboot the server. 
+
+to prevent : we implemented attr 
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+

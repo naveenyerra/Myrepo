@@ -1,0 +1,124 @@
+Explain Boot process in linux ?
+
+
+BOIS/UEFI --> GRUB --> Kernel --> systemd/init --> Runlevel
+
+BIOS -- initializes HW and do POST (Power on self test) task
+
+BootLoader (GRUB) --> Load the linux kernel in memory 
+
+Kernel -->initilizes CPU,Memory, Drivers and mount root filesystem.
+
+SystemD/init -- Start the servies and process. (System PID 1)
+
+runlevel --> system reached on desired state.
+
+----------------------
+what is GRUB2 ?
+
+Its grand unified boot loader,its responsible to load kernel and initramfs into memory on the time of  boot.
+GRUB is being default in RHEL7,8,9
+
+Configration File : /boot/grub2/grub.cfg
+
+Re-Generate the config file after making changes :
+grub2-mkconfig -o /boot/grub2/grub.cfg
+-------------------
+What is initramfs ?
+
+ititial RAM filesystem is a compressed archive thats get loaded into memory by grub along with kernel, it contains a minimal root filesystem with just enough tools and kernel to mount real root filesystem.
+----------------------
+How do you change the default kernel in GRUB2?
+
+# grubby --info=ALL   -- This will list all kernel with index number 
+
+# gruby --set-default /boot/vmlinuz-<version>
+
+# gruby --set-default-index=1 (change index nuber accrdingly).
+
+
+-----------------
+
+Q7. A server is stuck at GRUB prompt after a reboot. What do you do?
+A: A bare GRUB prompt means GRUB loaded successfully but couldn't find its configuration or the kernel. This is different from GRUB rescue prompt which means even GRUB's core modules couldn't load.
+At the GRUB prompt I can manually boot by typing commands. First I use ls to see available disks and partitions — output like (hd0,1) (hd0,2). I try ls (hd0,1)/ to find which partition has the boot files. Once I find the partition with /boot/, I set the root and manually specify the kernel and initramfs:
+set root=(hd0,1) then linux /vmlinuz-<version> root=/dev/mapper/rhel-root then initrd /initramfs-<version>.img then boot.
+If the server boots successfully this way, the GRUB config is missing or corrupted. I then reinstall GRUB: grub2-install /dev/sda and regenerate the config with grub2-mkconfig. This happens sometimes after disk replacements or cloning operations.
+
+------------------------
+
+How do you reset root password on RHEL8 or 9 ?
+
+1. Reboot server , At the GURB menu press e to edit.
+2.  find a line start with linux and at the end add parameter rd.break enforcing=0. and press ctrl+x too boot.
+enforcing=0 will disable the SElinux temprary.
+3. remount the /sysroot fs 
+# mount -o remount,rw /sysroot
+4. change root to sysroot .
+chroot /sysroot
+5. now run the passwd command to set password.
+6. touch /.autorelabel  -- this is to relabel the SElinux 
+
+exit two times and reboot.
+
+---------------------------------
+
+ Q11. Scenario: A server rebooted overnight and didn't come back. Console shows it's stuck waiting for a device. What is likely happening and how do you fix it?
+ 
+ Ans : waiting for device most likely isssue with filesysytem.
+  This error called crtl+d error also.
+  
+to fix it. I will boot system in rescue mode.
+use journalctl command to check which fs causing the  issue.
+comment the FS line and boot the system.
+
+-------------------------
+
+initramfs is currupted, How will you recover the system.
+
+Ans . if initramfs is currupted the kernel willload but fail during the early boot phase,we will the message like "Kernel panic - not syncing" or dracut error. then system hangs or reboot.
+fix : add external ISO and boot the server in rescue mode.
+
+1. Access emergency mode, remount root as read-write:
+   mount -o remount,rw /
+
+2. Check recent journal logs:
+   journalctl -xb -p err
+
+3. List installed kernels:
+   rpm -qa | grep kernel
+
+4. Check default kernel:
+   grubby --default-kernel
+
+5. If corrupted initramfs, rebuild it:
+   dracut --force /boot/initramfs-$(uname -r).img $(uname -r)
+
+6. Set working kernel as default:
+   grubby --set-default /boot/vmlinuz-4.18.0-372.el8.x86_64
+
+7. Reboot and verify:
+   reboot
+  
+ ---------------------------------------
+ Q14. Scenario: After a kernel upgrade on a production server, the server fails to boot and shows kernel panic. The team wants immediate rollback. Walk through your exact steps.
+ 
+ 1. boot the system. 
+ during the boot select the old kernel.
+ 2. After the sucessfull boot set current kernel as default.
+ 
+ grubby --set-default-index=0
+ or gruby --set-default /boot/vmlinuz<old-version>.
+ 
+ -------------------------------------
+ 
+Q16. Scenario: A server keeps rebooting in a loop and you only have IPMI/iDRAC console access. You can see boot messages but it never completes boot. How do you approach this systematically?
+A: A reboot loop is one of the harder scenarios because you have limited time to read messages before the next reboot cycle begins.
+First I interrupt the loop — at GRUB menu press any key to stop auto-boot. This gives me time to think and examine. From here I can boot into rescue target by editing the kernel line.
+If I can't interrupt GRUB — timeout is 0 or there's no console interaction — I boot from IPMI virtual media with a rescue ISO.
+In rescue mode I examine what was happening: journalctl -b -1 shows the previous boot's logs. I look for the last message before the reboot — this usually points directly at the culprit. Common causes of reboot loops: a systemd service configured with Restart=always that crashes immediately and triggers watchdog, a kernel panic that's configured to auto-reboot (/proc/sys/kernel/panic set to non-zero), or hardware watchdog timer firing because the system became unresponsive.
+For kernel panics: kdump service captures a crash dump to /var/crash/ if configured. I check if a dump was captured — ls /var/crash/ — and use crash utility to analyze it for the root cause.
+For service-caused loops: systemctl disable <offending-service> from rescue mode, reboot normally, fix the service, then re-enable.
+ 
+---------------------------------------
+ 
