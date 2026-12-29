@@ -1,0 +1,215 @@
+1.MANAGING FILES FROM COMMAND LINE
+How many types of files are there in Linux?
+-
+d
+c
+l
+S
+B
+P
+
+
+What is the command to check file modification time?
+How can you check who modified the file?
+How do you check the difference between file?
+How will you find files containing “STRING” word?
+How will you ensure that a file will not be deleted accidentally?
+What is the difference between cp and mv command?
+
+2.STD INPUT,OUTPUT,ERROR REDIRECTIONS
+What are stdIN and stdOUT?
+How do you print stderr and stdout on any file?
+
+3.MANAGING LOCAL LINUX USERS AND GROUPS
+How to add a user in Linux?
+Where does Linux OS store information related to users and groups?
+What is the use of /etc/skel directory?
+What is the use of /etc/login.defs file?
+How to change home directory/login shell/ userid?
+What are the files where Linux users default values are stored?
+How to create a user without Home Directory?
+How to restrict a user to run only ping command?
+What will I need to do if I don’t want to create a mailbox for a user?
+
+4.CONTROLLING ACCESS TO FILES WITH LINUX FILESYSTEM PERMISSIONS
+How can I revoke file permission on a directory or a file for one user?
+What is the difference between SUID, SGID, and StickyBit?
+What is seffacl, getfacl and chattr and lsattr command?
+How can I inherit group on the filesystem?
+How can I enable ACL on Linux file system?
+How can I set a quota for a user on Linux?
+
+5.MONITORING AND MANAGING LINUX PROCESS
+How to check all running process on Linux?
+How can I change the priority of the running process?
+What is the range of NICE value?
+-20 +20
+
+How can I check the state of a process?
+How can I check when a process was started?
+How can I check how much CPU and Memory a process is utilizing?
+
+6.SYSTEM-CONTROLLING SERVICES AND DAEMONS
+What is the service unit?
+How to enable service across reboot?
+How to check what service is enabled across reboot?
+Can I run a process as a daemon?
+What is the syntax of systemctl?
+
+
+7.CONFIGURING AND SECURING OpenSSH SERVICE
+What is the package of ssh?
+How to secure ssh?
+How to block a particular user to access ssh?
+What is the main configuration file of ssh?
+What is the default port of ssh?
+How can I change the port no. of ssh?
+Can I run ssh on multiple ports?
+How can I use PAM with ssh?
+What is the use of X11 in ssh?
+
+8.ARCHIVING COPYING FILES BETWEEN SYSTEMS
+What are the commands you use to archive files?
+Can I add a file to the already archived file?
+How can I read the archived files without un-archiving?
+How do you choose a command to archive files?
+Can you write some examples of tar and zip command?
+
+9.ACCESSING LINUX FILE SYSTEMS
+What is the Linux file system hierarchy?
+Where all system binary files are stored?
+Where all user binary files are stored?
+Can I change the binary files path for a user?
+How can I check what rpm provides a specific command?
+What is the use of alias command?
+Where are bootable files stored?
+Can you explain what all default folders are created on/at the time of OS installation?
+
+10.ANALYZING AND STORING LOGS
+Where does an OS store all logs?
+Where can I change the default log location of service?
+How to set a rotation policy for logs?
+Can you explain all logs files in /var/log and what is the use of these files?
+What log file contains information of users logs in to OS?
+What is the main for to manage the location of system logs?
+
+11.MANAGING SOFTWARE PACKAGES FROM REDHAT
+How to enable EPEL?
+How do you install a package/software which is not available in REHL ISO?
+What will you do to disable a repo?
+What is the path of configuring yum?
+What is the difference between YUM and RPM?
+What do we check dependencies of an RPM?
+How to check what is the content of rpm? Rpm2cpio 
+How do you check the service script of a package?  rpm -qc —scripts rpm name
+How will you check what all files are created after the installation of an RPM
+Rpm -ql rpm name
+
+
+
+How to set a username and password to never expires.
+Why /etc/passwd and /ete/shadow file cannot be merged into 1 file.
+To list, all the files opened by particular PID.
+We are unable to unmount the file system. What are the reason behind it ?.
+What could be the reason it server take more time after reboot?.
+we are trying to create the file under any partition but we are getting permission denied alert. What could be the reason? However space issue and no permission issue?
+How to check kernel routing table Information?
+How to set sticky bit and what is the difference b/w smalls and capital S 
+Which file is used to specify default gateway?
+In RHEL 7,how to switch between two runlevels?
+What is NFS ? How to configure it? What port no it does use ?
+What is nice value and how to set nice value for particular process?
+What is the difference b/w FTP and TFTP?
+How to extend the file system in Linux ?
+How will you rollback the packages after patching?
+What is rsync and what is the syntax for rsync??
+How to reduce the file system in linux ? FS reduction can be happened online or
+How to set the numbering of lines for file by using vi editor?
+How to SCAN the disk in linux?
+etc/fstab file is having how many feilds and describe the meaning of each field?
+What is the difference b/w SOFT link and HARD link? How to create it?
+Can we create the SOFT link accross the partition? (yes/No) Please describe your answer?
+What is the location of HFS shared info?
+How to check it any particular port is listening or not?
+What is concept behind journalling? What is the pros and cons ?
+While doing patching suppose one package is not allowing you to do patch. Which command would you execute and how will you troubleshoot?
+What is the BOOTING process of Linux
+What is the meaning of pcpu and jcpu in w command.
+What happens when you type an URL in the browser and press enter.
+Difference b/w RPM and YUM ? How to check the package for particular command 
+What is ACL ? How to set ACL for particular user to provide particular file/directory access.
+What is inode.
+Can we schedule 2 sec in crontab.
+In production env, any server is rebooted automatically. how will you troubleshoot that server is rebooted by someone or its rebooted automatically, if automatically then how and where will you check the logs.
+Which command is used to change the user password expiration limit.
+How to extract a single file from tar archive.
+Which command is used to see the memory
+Which command is used to see the architecture of a linux server.
+How Search text within multiple files?
+How to delete a logs which is 30 days older?
+How to delete a logs whose ownership changed 45 min before from root to Hadoop
+User is running is-1 command in server, but he is not getting any output. What could be the issue?
+what is run queue and which command used to check run queue?
+Which file is use to change default runlevel? What happens when you changed the default runlevel to 6?
+What is the difference between yum update and upgrade?
+How to downgrade a package?
+What is filesystem in Linux or Windows OS ?What are the types of filesystem in Linux or Windows? • Linux: EXT2, EXt3, EXT4, XFS, JFS
+How to remove duplicate packages?
+What is the difference b/w TCP and UDP protocol?
+How to List directory inside a directory by using find command?
+What is diff between archive and compressed file tar and .uz?
+Normal user is trying to do telnet to other server, but its getting timeout
+What is RAID? How to create RAID 3?
+What is the difference b/w EXT2, EXT3,EXT4 and xis?
+Can we build a server without creating a swap partition. If yes, than what could be the consequences?
+What is the difference between incremental and diff backup?
+How to Troubleshoot network issue .
+How to capture network traffic between source and destination IP.
+How to Capture network traffic for destination port 443? How to read to captured file.
+How to diagnose performance issue with storage devices.
+How to display disk I/O statistics.
+How to display CPU statistics.
+If a program is not starting due to dependencies not available.
+How to show stats of all protocols.
+How to see kernel routing table.
+If your Linux server is running out of memory or just want to find out how much memory available out of available memory 
+What is the purpose of the fdisk command in Linux.
+How can you list all the partitions on your system using the command line.
+How to detect new harddisk attached without rebooting.
+Explain the difference between primary and logical partitions.
+How do you format a partition with the ext4 file system using the mkfs command.
+What is the purpose of the mount command in Linux.
+How can you make a partition automatically mount at boot time in Linux.
+Explain the purpose of the df command in Linux.
+How can you resize an existing partition in Linux.
+How can you check the file system integrity of a partition in Linux.
+Who is superuser , system user and Normal user ?
+Which file user detail and password stored ?
+Why can’t we merge /etc/passwd and /etc/shadow file into single file ?
+Explain the fields in /etc/passwd file and /etc/shadow file?
+How you can add ,delete and modify user ? How to change user default shell ?How to delete a user with it’s default directory ?
+How do you lock and unlock a user account in Linux ?
+What is the use of the chage command? How to set a user password to never expire ?
+Explain how you can restrict a user from logging in during specific hours using  pam_time ?
+What is the purpose of the /etc/login.defs file?
+How do you grant a user superuser privileges (root access) temporarily?
+Explain the difference between the groups and id commands.?
+How add , modify and delete a group ?
+What is LVM, and why would you use it on a Linux system?
+What are the main components of LVM? How to see Physical Volume(PV),Volume Group(VG) and Logical Volume(LV)?
+How do you initialize a physical volume (PV) in LVM? or How to create a physical volume? 106. Explain the process of creating a Volume Group (VG) in LVM?
+How can you create a Logical Volume (LV) in an existing Volume Group (VG)? or How to create Logical Volume ?
+How we can add a filesystem to the LV and Mounting it Permanently?
+How to extend or resize Volume Group(VG),Logical Volume(LV) and Update the filesystem?
+How to reduce a Logical volume (LV) ?
+How to move or migrate the LV(data) from one Physical Volume(PV) to another ?
+How to delete or remove Logical Volume(LV) ,Volume Group(VG) and Physical Volume(PV)?
+What is the difference between special permission and access control list(ACL) ?
+What is the difference between s and S ?
+What is the difference between t and T ?
+What is SUID ? Can you give me a example ? How to set SUID ?
+What is SGID ? Can you give me a example ? How to set SGID ?
+What is STICKY BIT ? Can you give me a example ? How to set STICKY BIT ?
+How to enable ACL on a partition ?
+How to check the default permission and acl permission on directory ? 
+How to apply an acl on a file or directory ?

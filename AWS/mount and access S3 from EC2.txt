@@ -1,0 +1,36 @@
+Step to mount S3 on EC2 
+
+1. Create an EC2 
+2. Create IAM for EC2 with S3fullaccess 
+3. add IAM to EC2 
+4. Create S3 bucket
+
+Now inside the EC2
+
+sudo yum install -y awscli  -- this will help to access the AWS services
+
+# aws s3 ls   -- to list bucket
+# aws s3 cp test1 s3://myfirsts3-7909/    -- Upload test1 to myfirsts3-7909 bucket
+
+
+# aws s3 sync . s3://myfirsts3-7909/ --delete  -- Sync local directory with S3 (mirror) , Deletes files in S3 that don’t exist locally.
+# aws s3 cp . s3://myfirsts3-7909/ --recursive --exclude "*" --include "test*"   -- Copy all the testfiles to AWS S3
+# aws s3 sync . s3://myfirsts3-7909/  -- sync local with S3 
+# aws s3 sync  s3://myfirsts3-7909/  .  --> Sync S3 with local 
+
+------------------------------------------------------------------
+
+Mount 
+
+To mount we need to install s3fs-fuse package 
+# wget https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
+# rpm -ivh epel-release-latest-10.noarch.rpm
+#yum install s3fs-fuse 
+
+Now Create mount point #mkdir /root/s3/s3mount/
+# s3fs myfirsts3-7909 /root/s3/s3mount/ -o iam_role=auto   -- Will work only for the user who mounted it 
+# s3fs myfirsts3-7909 /root/s3/s3mount/ -o iam_role=auto -o allow_other -- Will work for all users.
+
+----------------------------------------------------------------------------------------------------
+
+
