@@ -1,0 +1,557 @@
+## 🔹 Section 1: Linux Boot Process Fundamentals (Warm-up → Deep)
+
+---
+
+### **Q1. System stuck at `GRUB>` prompt after reboot. What do you do?**
+
+**Expected Answer:**
+
+* Indicates GRUB cannot find its config or boot partition
+* Steps:
+
+  1. Use `ls` to identify partitions
+  2. Locate `/boot/grub2/grub.cfg`
+  3. Set:
+
+     ```bash
+     set root=(hd0,msdos1)
+     set prefix=(hd0,msdos1)/boot/grub2
+     insmod normal
+     normal
+     ```
+  4. Once booted, permanently fix:
+
+     ```bash
+     grub2-install /dev/sda
+     grub2-mkconfig -o /boot/grub2/grub.cfg
+     ```
+
+**What interviewer evaluates:**
+
+* Understanding of **GRUB internals**
+* Calm recovery without reinstalling OS
+* Experience with real boot failures
+
+---
+
+### **Q2. Kernel panic occurs immediately after boot. What are possible causes?**
+
+**Expected Answer:**
+
+* Common causes:
+
+  * Missing or corrupted initramfs
+  * Incorrect root filesystem UUID
+  * Incompatible kernel modules
+  * Filesystem corruption
+* Debug approach:
+
+  * Boot older kernel from GRUB
+  * Add `rd.break` or `init=/bin/bash`
+  * Rebuild initramfs:
+
+    ```bash
+    dracut -f
+    ```
+
+**What interviewer evaluates:**
+
+* Ability to **categorize failures**
+* Kernel vs user-space clarity
+
+---
+
+### **Q3. Explain Linux boot sequence in production terms.**
+
+**Expected Answer:**
+
+1. BIOS/UEFI initializes hardware
+2. Loads bootloader (GRUB)
+3. GRUB loads kernel + initramfs
+4. Kernel initializes hardware, mounts root FS
+5. systemd (PID 1) starts
+6. systemd targets/services start
+
+**What interviewer evaluates:**
+
+* Conceptual clarity
+* Can they explain under pressure?
+
+---
+
+### **Q4. Server boots but stuck at `Reached target basic.target`. What now?**
+
+**Expected Answer:**
+
+* Indicates failure in higher-level services
+* Actions:
+
+  ```bash
+  systemctl status
+  systemctl list-units --failed
+  journalctl -xb
+  ```
+* Likely failing service blocking boot (DB, FS mount, network)
+
+**What interviewer evaluates:**
+
+* systemd debugging depth
+* Log-driven troubleshooting
+
+---
+
+### **Q5. System reboots continuously (boot loop). How do you break it?**
+
+**Expected Answer:**
+
+* Use GRUB:
+
+  * Edit kernel line → add `systemd.unit=emergency.target`
+* Investigate:
+
+  ```bash
+  journalctl -xb -1
+  ```
+* Look for:
+
+  * fstab errors
+  * kernel module panic
+  * watchdog reboot
+
+**What interviewer evaluates:**
+
+* Boot-time isolation techniques
+* Production outage mindset
+
+---
+
+## 🔹 Section 2: Filesystem & Storage Failures (Very Common)
+
+---
+
+### **Q6. Boot fails with `Dependency failed for /data`. What’s wrong?**
+
+**Expected Answer:**
+
+* Non-root filesystem failed to mount
+* Likely fstab entry issue
+* Fix:
+
+  * Boot emergency mode
+  * Edit `/etc/fstab`
+  * Add `nofail` or correct UUID
+
+**What interviewer evaluates:**
+
+* fstab risk awareness
+* Preventive thinking
+
+---
+
+### **Q7. Root filesystem mounted read-only after boot. Why?**
+
+**Expected Answer:**
+
+* Filesystem errors detected
+* Kernel remounted root FS as RO to protect data
+* Fix:
+
+  ```bash
+  fsck -y /dev/sdaX
+  ```
+
+**What interviewer evaluates:**
+
+* Filesystem behavior knowledge
+* Safety-first operations
+
+---
+
+### **Q8. LVM root volume not found at boot. How do you recover?**
+
+**Expected Answer:**
+
+* Boot with rescue media
+* Activate LVM:
+
+  ```bash
+  vgscan
+  vgchange -ay
+  ```
+* Rebuild initramfs if needed
+
+**What interviewer evaluates:**
+
+* Storage stack understanding
+* Hands-on LVM experience
+
+---
+
+### **Q9. After disk replacement, system won’t boot. Why?**
+
+**Expected Answer:**
+
+* Bootloader installed on old disk
+* Disk order changed
+* Solution:
+
+  ```bash
+  grub2-install /dev/sda
+  ```
+
+**What interviewer evaluates:**
+
+* Hardware + software awareness
+
+---
+
+### **Q10. `/boot` partition is full. What symptoms do you expect?**
+
+**Expected Answer:**
+
+* New kernel installs fail
+* initramfs not generated
+* Next reboot may kernel panic
+* Fix:
+
+  * Remove old kernels safely
+
+**What interviewer evaluates:**
+
+* Preventive maintenance mindset
+
+---
+
+## 🔹 Section 3: systemd & Service Startup Failures (Core SRE Area)
+
+---
+
+### **Q11. SSH service not starting after reboot. How do you debug?**
+
+**Expected Answer:**
+
+```bash
+systemctl status sshd
+journalctl -u sshd
+```
+
+* Check:
+
+  * Port conflict
+  * Config syntax error
+  * Permissions on keys
+
+**What interviewer evaluates:**
+
+* Service-level diagnostics
+
+---
+
+### **Q12. systemd service causes 3-minute boot delay. Why?**
+
+**Expected Answer:**
+
+* Service waiting on dependency (network, mount)
+* Use:
+
+  ```bash
+  systemd-analyze blame
+  systemd-analyze critical-chain
+  ```
+
+**What interviewer evaluates:**
+
+* Performance debugging skills
+
+---
+
+### **Q13. What’s the difference between emergency.target and rescue.target?**
+
+**Expected Answer:**
+
+* `rescue.target`: single-user, basic services
+* `emergency.target`: minimal shell, root FS read-only
+
+**What interviewer evaluates:**
+
+* Recovery mode knowledge
+
+---
+
+### **Q14. systemd stuck at “A start job is running…”**
+
+**Expected Answer:**
+
+* Dependency timeout
+* Identify service:
+
+  ```bash
+  systemctl list-jobs
+  ```
+* Fix dependency or increase timeout
+
+**What interviewer evaluates:**
+
+* systemd internals
+
+---
+
+### **Q15. Custom service fails only at boot, not manually. Why?**
+
+**Expected Answer:**
+
+* Environment variables missing
+* Dependency order wrong
+* Missing `After=` or `Requires=`
+
+**What interviewer evaluates:**
+
+* systemd unit design skills
+
+---
+
+## 🔹 Section 4: Kernel, Initramfs & Hardware Issues
+
+---
+
+### **Q16. What is initramfs and why does it matter?**
+
+**Expected Answer:**
+
+* Temporary root filesystem
+* Contains drivers to mount real root FS
+* Missing initramfs → kernel panic
+
+**What interviewer evaluates:**
+
+* Kernel boot mechanics
+
+---
+
+### **Q17. Network not up after boot but works manually. Why?**
+
+**Expected Answer:**
+
+* systemd-networkd or NetworkManager order issue
+* Missing `After=network-online.target`
+
+**What interviewer evaluates:**
+
+* Network startup sequencing
+
+---
+
+### **Q18. How do you debug boot issues without logs?**
+
+**Expected Answer:**
+
+* Add kernel params:
+
+  * `debug`
+  * `rd.shell`
+* Enable persistent journald
+
+**What interviewer evaluates:**
+
+* Low-level debugging confidence
+
+---
+
+### **Q19. What kernel parameters have you used in production?**
+
+**Expected Answer:**
+
+* `rd.break`
+* `selinux=0`
+* `systemd.unit=emergency.target`
+* `panic=10`
+
+**What interviewer evaluates:**
+
+* Real-world exposure
+
+---
+
+### **Q20. Server boots only with old kernel. What next?**
+
+**Expected Answer:**
+
+* Compare:
+
+  * Kernel modules
+  * Drivers
+  * Hardware compatibility
+* Rebuild initramfs
+* Delay kernel upgrade
+
+**What interviewer evaluates:**
+
+* Risk-aware decision making
+
+---
+
+## 🔹 Section 5: SELinux, Security & Edge Cases
+
+---
+
+### **Q21. Boot stuck due to SELinux. How do you confirm?**
+
+**Expected Answer:**
+
+* Boot with `selinux=0`
+* Check audit logs
+* Fix contexts with `restorecon`
+
+**What interviewer evaluates:**
+
+* Security + availability balance
+
+---
+
+### **Q22. fstab has wrong UUID for root FS. What happens?**
+
+**Expected Answer:**
+
+* Drop to emergency shell
+* Root not mountable
+* Fix UUID using `blkid`
+
+**What interviewer evaluates:**
+
+* Root cause speed
+
+---
+
+### **Q23. How do you safely test reboot on production?**
+
+**Expected Answer:**
+
+* Validate:
+
+  * fstab
+  * bootloader
+  * kernel
+* Schedule window
+* Console access ready
+
+**What interviewer evaluates:**
+
+* Production maturity
+
+---
+
+### **Q24. How do cloud boots differ from bare metal?**
+
+**Expected Answer:**
+
+* Cloud:
+
+  * Cloud-init
+  * Network dependency
+* Bare metal:
+
+  * BIOS, RAID, firmware
+
+**What interviewer evaluates:**
+
+* Platform versatility
+
+---
+
+### **Q25. systemd PID 1 crashes. What happens?**
+
+**Expected Answer:**
+
+* Kernel panic
+* System reboot
+* No recovery without reboot
+
+**What interviewer evaluates:**
+
+* Critical component awareness
+
+---
+
+## 🔹 Section 6: Advanced / SRE-Level Thinking
+
+---
+
+### **Q26. How do you prevent boot failures proactively?**
+
+**Expected Answer:**
+
+* Config management
+* Kernel pinning
+* fstab best practices
+* Monitoring reboot tests
+
+**What interviewer evaluates:**
+
+* SRE mindset
+
+---
+
+### **Q27. How would you design HA to tolerate boot failure?**
+
+**Expected Answer:**
+
+* Auto-scaling
+* Load balancer health checks
+* Immutable infra
+
+**What interviewer evaluates:**
+
+* Systems thinking
+
+---
+
+### **Q28. How do you debug boot issues remotely with no SSH?**
+
+**Expected Answer:**
+
+* IPMI / iLO / DRAC
+* Cloud serial console
+
+**What interviewer evaluates:**
+
+* On-call realism
+
+---
+
+### **Q29. How do you verify boot performance regressions?**
+
+**Expected Answer:**
+
+```bash
+systemd-analyze
+```
+
+* Compare before/after metrics
+
+**What interviewer evaluates:**
+
+* Performance awareness
+
+---
+
+### **Q30. Worst boot failure you’ve handled?**
+
+**Expected Answer:**
+
+* Clear RCA
+* Calm recovery
+* Preventive fix
+
+**What interviewer evaluates:**
+
+* Experience authenticity
+
+---
+
+## 🔹 Bonus Rapid-Fire (Short but Deep)
+
+31. Difference between BIOS & UEFI
+32. Why UUIDs over device names
+33. Why `nofail` is dangerous
+34. When to rebuild initramfs
+35. How watchdog causes reboot loops

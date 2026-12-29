@@ -1,0 +1,207 @@
+# ✅ Linux Memory & Swap Flow (Step‑by‑Step)
+
+## 1️⃣ Process Requests Memory (Virtual Memory)
+
+When a process starts or calls `malloc()`:
+
+*   The kernel **reserves virtual address space**
+*   **No physical RAM is used yet**
+*   This is called **lazy allocation**
+
+> ✅ Reservation ≠ RAM usage
+
+    Process → Virtual Memory (reserved)
+
+***
+
+## 2️⃣ First Access → Physical RAM Is Allocated
+
+When the process **actually touches the memory**:
+
+*   A **page fault** occurs
+*   Kernel allocates a **physical RAM page**
+*   The virtual page → physical page mapping is created
+
+<!---->
+
+    Virtual Page ──► Physical RAM Page
+
+📌 This is normal and very fast.
+
+***
+
+## 3️⃣ Linux Uses Free RAM for Page Cache
+
+If there is extra RAM:
+
+*   Linux uses it for **page cache** (file data, libraries, logs)
+*   This improves I/O performance
+
+```bash
+free -h
+# Memory shows high "used" but much is cache
+```
+
+✅ Page cache is **reclaimable instantly**
+
+***
+
+## 4️⃣ Memory Pressure Begins (RAM Getting Full)
+
+When RAM starts filling up:
+
+Linux tries to free memory in this **order**:
+
+### ✅ a) Drop Page Cache (Cheapest)
+
+*   Cached file data is discarded
+*   Data can be re‑read from disk later
+
+<!---->
+
+    RAM: [Cache] → dropped
+
+✅ No swap involved
+
+***
+
+### ✅ b) Reclaim Inactive Memory Pages
+
+Linux tracks page usage:
+
+*   **Active pages** → recently used
+*   **Inactive pages** → not used recently
+
+Inactive pages are candidates for reclaiming.
+
+***
+
+## 5️⃣ Swap‑Out Happens (If Pressure Continues)
+
+When reclaiming cache is not enough:
+
+*   Kernel **swaps out inactive anonymous pages**
+*   That means:
+    *   Memory is **written from RAM → swap disk**
+    *   RAM space is freed
+
+<!---->
+
+    RAM → Swap
+
+✔ This frees RAM for:
+
+*   Active processes
+*   New memory requests
+
+📌 Swap is **used to free RAM**, not replace it.
+
+***
+
+## 6️⃣ New Process Requests Memory
+
+Now a new process starts:
+
+✅ It uses **freed RAM**, **not swap**
+
+❌ Linux does **not** allocate swap directly for new memory
+
+    New Process → RAM
+
+Swap stays untouched **until a swapped‑out page is accessed again**.
+
+***
+
+## 7️⃣ Swap‑In (Critical Part)
+
+If a process accesses memory that was swapped out:
+
+1.  CPU triggers a **page fault**
+2.  Kernel finds page in swap
+3.  Page is **read from disk → RAM**
+4.  Process resumes
+
+<!---->
+
+    Swap → RAM (swap‑in)
+
+🚨 Swap‑in is slow (disk I/O).
+
+***
+
+## 8️⃣ If RAM Is Full During Swap‑In
+
+Kernel must:
+
+*   Drop more cache ✅
+*   Or swap out other inactive pages ⚠
+*   Or directly reclaim memory (direct reclaim)
+
+If none succeeds → **OOM killer**
+
+***
+
+## 9️⃣ OOM Killer (Last Resort)
+
+OOM (Out‑Of‑Memory) Killer runs when:
+
+*   RAM exhausted
+*   Swap exhausted or unusable
+*   Kernel cannot reclaim memory
+
+Kernel:
+
+*   Chooses a process (based on oom\_score)
+*   Kills it
+*   Frees memory immediately
+
+✅ System survives
+❌ Process crashes
+
+***
+
+# ✅ Complete Flow Diagram (Simple)
+
+    Process allocates memory (virtual)
+                ↓
+    First access → RAM allocated
+                ↓
+    RAM fills up
+                ↓
+    Drop page cache
+                ↓
+    Swap out inactive pages
+                ↓
+    Free RAM available
+                ↓
+    New process uses RAM
+                ↓
+    Swapped page accessed?
+            ↓           ↓
+         No             Yes
+         │              ↓
+    Continue        Swap‑in from disk
+                        ↓
+                  Possible reclaim / OOM
+
+***
+
+# ✅ Key Rules to Remember (Interview Gold)
+
+✅ Swap frees RAM  
+✅ New allocations always use RAM  
+✅ Swap‑in happens **only on access**  
+✅ Page cache is not swap  
+❌ Swap is not working memory  
+🚨 Swap‑in = latency  
+🚨 Swap storm > OOM kill (worse)
+
+***
+
+# ✅ Commands to Observe the Flow
+
+```bash
+free -h         # RAM vs cache vs swap
+vmstat 1        # si/so (swap‑in / swap‑out)
+cat /proc/meminfo
+dmesg | grep -i oom

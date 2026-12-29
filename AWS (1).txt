@@ -1,0 +1,2453 @@
+1.EC2
+
+How to create EC2 Instance?
+a)-->Go to AWS Management Console → EC2 → Launch Instance.
+  -->Choose AMI, instance type, configure VPC/subnet, storage, security group, and key pair.
+  -->Review and launch.
+
+What is AMI?
+a)An Amazon Machine Image is a pre-configured template containing the operating system, application server, and applications needed to launch an instance.
+
+*How to choose right AMI for creating Instance?
+a)-->Consider OS requirements (Linux/Windows).
+  -->Check compliance/security needs.
+  -->Use AWS Marketplace AMIs for specific software stacks.
+  -->Prefer official or trusted AMIs to avoid vulnerabilities.
+
+*How to secure EC2?
+a) -->Restrict inbound traffic with Security Groups.
+   -->Use IAM roles instead of embedding credentials.
+   -->Regularly patch OS and applications.
+   -->Enable encryption for EBS volumes.
+   -->Monitor with CloudWatch and GuardDuty.
+
+How to take automated backups?
+a) -->Use AWS Backup or Data Lifecycle Manager to schedule snapshots.
+   -->Automate EBS volume snapshots and AMI creation.
+
+How to migrate your instance from one Region to another and one account to another?
+a) -->Create an AMI of the instance.
+   -->Copy the AMI to the target region.
+   -->Share the AMI with another AWS account.
+   -->Launch a new instance from the copied/shared AMI
+
+*How can you recover keys of an EC2 Instance?
+a) -->You cannot recover a lost private key.
+   -->Instead, create a new key pair and update the ~/.ssh/authorized_keys file via Systems Manager Session Manager or by detaching the root volume and attaching it to another instance.
+
+*If everything seems okay but still you are not able to login to EC2 how will you check it?
+a) -->Verify security group rules (SSH port 22 open).
+   -->Check key pair permissions (chmod 400).
+   -->Review instance state and system logs via Console.
+   -->Ensure correct username (e.g., ec2-user for Amazon Linux).
+
+How do you choose right type of EC2 instance?
+a) -->General Purpose (t2/t3): Balanced workloads.
+   -->Compute Optimized (c5/c6): High CPU tasks.
+   -->Memory Optimized (r5/x1): Large in-memory databases.
+   -->Storage Optimized (i3/d2): High I/O workloads.
+   -->GPU Instances (p3/g4): ML/AI, graphics rendering.
+
+1. Scenario: Instance is running but not reachable via SSH
+Question: Your EC2 instance is running, security groups look fine, but you still cannot SSH. How do you troubleshoot?
+Answer:
+Check NACLs (Network ACLs) for inbound/outbound rules.
+Verify route tables in the subnet (ensure route to IGW for public instances).
+Confirm Elastic IP association if accessing from outside.
+Use EC2 serial console or Systems Manager Session Manager to access logs.
+Check if the OS firewall (iptables, firewalld) is blocking SSH.
+
+2. Scenario: Root volume is corrupted
+Question: Your EC2 instance fails to boot due to root volume corruption. How do you recover?
+Answer:
+Stop the instance.
+Detach the root EBS volume.
+Attach it to another healthy instance.
+Mount and fix filesystem errors or restore data.
+Detach and reattach back to the original instance as root volume.
+Start the instance again.
+
+3. Scenario: Scaling application with unpredictable traffic
+Question: How would you design EC2 architecture for unpredictable traffic spikes?
+Answer:
+Use Auto Scaling Groups (ASG) with dynamic scaling policies.
+Place instances behind an Elastic Load Balancer (ALB/NLB).
+Use Spot Instances for cost savings with On-Demand fallback.
+Enable CloudWatch alarms to trigger scaling actions.
+
+4. Scenario: Migrating EC2 to another account
+Question: How do you move an EC2 instance from one AWS account to another?
+Answer:
+Create an AMI of the instance.
+Share the AMI with the target account.
+Copy the AMI to the target account’s region if needed.
+Launch a new instance from the shared AMI.
+Reconfigure networking/security groups in the new account.
+
+5. Scenario: Cost optimization for EC2
+Question: Your EC2 costs are high. What strategies would you apply?
+Answer:
+Use Reserved Instances or Savings Plans for steady workloads.
+Use Spot Instances for flexible workloads.
+Right-size instances using Compute Optimizer.
+Use Auto Scaling to shut down idle instances.
+Consolidate workloads using containers (ECS/EKS) instead of multiple EC2s.
+
+6. Scenario: Automated backups
+Question: How do you automate EC2 backups?
+Answer:
+Use AWS Backup service for scheduled backups.
+Or configure Data Lifecycle Manager (DLM) for EBS snapshots.
+Store snapshots in multiple regions for disaster recovery.
+Use Lambda functions for custom backup logic.
+
+7. Scenario: Instance migration across regions
+Question: How do you migrate EC2 from one region to another?
+Answer:
+Create an AMI of the instance.
+Copy the AMI to the target region.
+Launch a new instance in the target region.
+Sync data using S3 replication or AWS DataSync.
+
+8. Scenario: Lost private key pair
+Question: You lost the private key for SSH. How do you regain access?
+Answer:
+Use Systems Manager Session Manager to log in without SSH.
+Or stop the instance, detach root volume, attach to another instance, and add a new public key to ~/.ssh/authorized_keys.
+Reattach the volume and restart the instance.
+
+9. Scenario: Choosing right instance type
+Question: How do you decide the right EC2 instance type for a workload?
+Answer:
+Analyze workload requirements:
+Compute-intensive → C-series (C5, C6).
+Memory-intensive → R-series (R5, R6).
+Storage-intensive → I-series, D-series.
+GPU/ML workloads → P-series, G-series.
+Use AWS Compute Optimizer recommendations.
+Benchmark workloads before finalizing.
+
+10. Scenario: Instance performance degradation
+Question: Your EC2 instance is slow. How do you troubleshoot?
+Answer:
+Check CloudWatch metrics (CPU, memory, disk I/O, network).
+Verify if EBS volume is gp2/gp3 and consider upgrading to provisioned IOPS.
+Ensure instance type matches workload.
+Check for noisy neighbor issues if using shared tenancy.
+Consider Enhanced Networking (ENA) for high throughput.
+
+
+
+--?Instance compromised — what’s your first step? → Immediately isolate the instance by removing it from load balancers and tightening security group rules. Take an EBS snapshot for forensic analysis, rotate IAM credentials, and launch a clean instance from a trusted AMI. This prevents further damage while preserving evidence.
+
+-->Lost SSH key pair — how to regain access? → You cannot recover a lost private key. Instead, use Systems Manager Session Manager (no SSH needed) or detach the root volume, mount it on another instance, and add a new public key to ~/.ssh/authorized_keys. Then reattach and restart.
+
+-->How to enforce least privilege on EC2? → Assign IAM roles with scoped permissions, avoid embedding credentials in code, and use security groups/NACLs to restrict network access. Principle of least privilege ensures minimal attack surface.
+
+-->How to secure EC2 against DDoS? → Use AWS Shield Advanced, WAF for filtering malicious traffic, Auto Scaling to absorb spikes, and CloudFront caching to offload traffic.
+
+-->How to encrypt EC2 data at rest and in transit? → Enable EBS encryption with KMS keys, enforce TLS/SSL for application traffic, and use ACM for certificate management. Application-level encryption adds another layer.
+
+-->Instance running but SSH not working? → Check security group rules (port 22), NACLs, route tables, OS firewall, and ensure correct username (ec2-user for Amazon Linux, ubuntu for Ubuntu).
+
+-->EC2 not booting due to corrupted root volume? → Stop instance, detach root volume, attach to another EC2, repair filesystem, reattach, and restart.
+
+-->EC2 can’t reach internet? → Verify subnet has route to IGW, ensure Elastic IP/public IP assigned, check NACLs, and confirm DNS resolution is enabled.
+
+-->High CPU but app still slow? → CPU may not be the bottleneck. Check CloudWatch metrics for disk I/O, memory, and network. Consider upgrading instance type or optimizing application.
+
+-->EC2 terminated unexpectedly? → Investigate CloudTrail logs, Auto Scaling policies, Spot interruptions, or billing issues. Spot instances are often terminated when capacity is reclaimed.
+
+📦 Storage & Backup
+-->Automating backups? → Use AWS Backup or Data Lifecycle Manager (DLM) for scheduled snapshots. Lambda scripts can provide custom automation.
+
+-->Root volume full — how to expand? → Create larger EBS volume, attach, then resize filesystem using growpart or resize2fs.
+
+-->High I/O workload optimization? → Use io2 volumes for provisioned IOPS, instance store for ephemeral high-speed storage, and EBS-optimized instances.
+
+*-->Cross-region backup strategy? → Copy snapshots/AMIs across regions for disaster recovery.
+
+*-->Disaster recovery plan for EC2? → Regular AMI + snapshot replication, CloudFormation templates for redeployment, and Route 53 health checks for failover.
+
+🌍 Migration & Scaling
+-->Migrate EC2 across regions? → Create AMI, copy to target region, launch new instance, sync data via S3/DataSync.
+
+-->Migrate EC2 across accounts? → Share AMI with target account, copy, and launch. Reconfigure networking/security groups.
+
+-->Scaling unpredictable traffic? → Use Auto Scaling Groups with dynamic policies, ALB for distribution, Spot + On-Demand mix for cost efficiency.
+
+-->Blue/Green deployment with EC2? → Maintain two environments (Blue=current, Green=new). Use ALB or Route 53 weighted routing to shift traffic gradually. Rollback by redirecting traffic back to Blue.
+
+-->Lift-and-shift migration strategy? → Rehost EC2 workloads as-is, replicate data, then modernize gradually with containers or serverless.
+
+💰 Cost Optimization
+-->Reduce EC2 costs? → Reserved Instances, Savings Plans, Spot Instances, right-sizing, and shutting down idle instances.
+
+-->Spot vs On-Demand trade-offs? → Spot = cheap but interruptible; On-Demand = reliable but expensive. Use Spot for flexible workloads.
+
+-->When to use Reserved Instances? → For predictable, steady workloads where long-term commitment saves cost.
+
+-->Compute Optimizer role? → Analyzes usage and recommends right-sizing EC2 instances.
+
+-->Consolidating workloads? → Use containers (ECS/EKS) to run multiple apps on fewer EC2s.
+
+🛠️ Architecture & Design
+-->Design HA EC2 architecture? → Deploy across multiple AZs, use ALB, Auto Scaling, and Route 53 failover.
+
+-->Multi-region HA design? → Deploy in multiple regions, Route 53 latency routing, replicate data with S3/RDS.
+
+-->Stateless EC2 design? → Store sessions in DynamoDB/ElastiCache, scale horizontally.
+
+-->EC2 for ML workloads? → Use GPU instances (P/G series), optimized storage, and high network throughput.
+
+-->EC2 for big data workloads? → Storage-optimized instances (I/D series), integrate with EMR.
+
+📊 Monitoring & Logging
+-->Monitor EC2 health? → CloudWatch metrics, alarms, detailed monitoring.
+
+-->Centralized logging? → CloudWatch Logs, ELK stack, or S3 archival.
+
+-->Detect compromised EC2? → GuardDuty, Inspector, CloudTrail logs.
+
+-->Troubleshoot performance degradation? → CloudWatch metrics, Enhanced Networking, upgrade EBS volumes.
+
+-->Audit EC2 activity? → CloudTrail logs, AWS Config compliance checks.
+
+🌐 Networking
+-->EC2 in private subnet needs internet? → Use NAT Gateway or NAT Instance.
+
+-->EC2 can’t connect to RDS? → Check SG rules, subnet routing, IAM roles.
+
+-->EC2 multi-tier architecture? → Web tier in public subnet, app/db tier in private subnet.
+
+-->Elastic IP vs Public IP? → Elastic IP = static, reusable; Public IP = dynamic, changes on restart.
+
+-->VPC Peering with EC2? → Configure route tables, SGs, ensure CIDR ranges don’t overlap.
+
+🧪 Advanced Scenarios
+-->EC2 scaling for millions of requests? → ALB, Auto Scaling, CloudFront caching, stateless design.
+
+-->EC2 migration to containers? → Dockerize app, deploy on ECS/EKS, use Fargate.
+
+-->EC2 with compliance requirements? → Encrypted EBS, hardened AMIs, patch automation, Config rules.
+
+-->EC2 with HPC workloads? → Cluster placement groups, C-series, Elastic Fabric Adapter.
+
+-->EC2 with hybrid cloud integration? → Use Direct Connect or VPN for hybrid architecture.
+
+🧠 Interview Curveballs
+-->Recover EC2 after accidental termination? → Relaunch from AMI, restore data from snapshots.
+
+-->EC2 with unpredictable storage growth? → gp3 volumes, auto-scaling EBS, CloudWatch monitoring.
+
+-->EC2 with latency-sensitive apps? → Placement groups, ENA, provisioned IOPS volumes.
+
+-->EC2 with compliance audits? → Use AWS Config, Inspector, GuardDuty, patch management.
+
+-->EC2 modernization strategy? → Migrate workloads to containers, serverless (Lambda), or managed services.
+
+
+2.EBS
+Elastic Block Store (EBS) is AWS’s block storage service that provides persistent, high-performance storage volumes for EC2 instances. You can think of it like a virtual hard drive that you attach to your cloud servers
+
+-->How many types of EBS volumes are there?
+a)General Purpose SSD (gp3) → Latest generation, cost-effective, customizable performance.
+  General Purpose SSD (gp2) → Older generation, balances price/performance.
+  Provisioned IOPS SSD (io1) → High-performance, supports up to 64,000 IOPS.
+  Provisioned IOPS SSD (io2) → Higher durability (99.999%), supports multi-attach.
+  Throughput Optimized HDD (st1) → Low-cost, high-throughput for big data.
+  Cold HDD (sc1) → Lowest cost, infrequent access workloads.
+
+-->How to take backup of a volume?
+a)Backups are created using EBS snapshots.
+  snapshot is a point-in-time, incremental backup of the volume.
+  You can create snapshots via:
+     AWS Console → EC2 → Volumes → Actions → Create Snapshot.
+
+-->Can I associate one EBS to more than 1 instance?
+a)Normally, one EBS volume can only be attached to one EC2 instance at a time.
+  Exception: Multi-Attach volumes (io1/io2) can be attached to multiple instances simultaneously (up to 16) within the same AZ.
+
+-->What are the conditions if we need to mount EBS to instance?
+a)Same Availability Zone → The EBS volume must be in the same AZ as the EC2 instance.
+  Attachment state → Volume must be “available” before attaching.
+  Filesystem setup → After attaching, you must format and mount the volume (Linux: mkfs, mount).
+  Permissions → IAM role/user must have ec2:AttachVolume permissions.
+
+-->What is maximum size of EBS Volume?
+a)The maximum size of an EBS volume is 64 TiB (65,536 GiB).
+  Minimum size is 1 GiB.
+  You can dynamically increase volume size without downtime using Elastic Volumes.
+
+-->Where EBS snapshots are stored?
+a)Snapshots are stored in Amazon S3 (internally managed).
+  You cannot directly access them as S3 objects, but you can manage them via EC2 console, CLI, or API.
+  Snapshots can be copied across regions/accounts for disaster recovery.
+
+Scenerio based on EBS:
+
+-->Your database on EC2 is experiencing slow disk I/O. How do you troubleshoot and fix it?
+a) Check CloudWatch metrics (VolumeReadOps, VolumeWriteOps, VolumeQueueLength).
+   Verify if the workload exceeds the baseline IOPS of gp2/gp3.
+   Consider upgrading to io1/io2 provisioned IOPS volumes.
+   Enable EBS-optimized instances for dedicated throughput.
+   Use RAID 0 striping across multiple volumes for higher performance.
+
+-->How do you ensure EBS data is available in another region for DR?
+a) Create EBS snapshots of volumes.
+   Copy snapshots to the target region.
+   Launch volumes from copied snapshots in the DR region.
+   Automate with AWS Backup or Lambda scripts.
+
+-->Can multiple EC2 instances access the same EBS volume?
+a)Normally, no — EBS volumes are single-attach.
+  Exception: io1/io2 Multi-Attach volumes allow up to 16 instances in the same AZ to access simultaneously.
+  Use cases: clustered databases or shared file systems.
+    Must use a cluster-aware file system (e.g., GFS2, Oracle ASM).
+
+-->How do you increase EBS volume size while keeping the instance running?
+a) Use Elastic Volumes feature.
+   Modify volume size/type via AWS Console or CLI (modify-volume).
+   Resize filesystem inside the OS (resize2fs for Linux, Disk Management for Windows).
+   No downtime required if done correctly.
+
+--> Your team complains about high EBS costs. What strategies do you apply?
+a) Switch from gp2 to gp3 (cheaper, customizable performance).
+   Delete unused volumes and snapshots.
+   Use lifecycle policies to expire old backups.
+   Use Cold HDD (sc1) for infrequently accessed data.
+   Monitor usage with AWS Cost Explorer.
+
+--> How do you ensure application-consistent EBS snapshots?
+a) Quiesce the application (flush buffers, pause writes).
+   Use AWS Systems Manager or database-native tools (e.g., mysqldump, Oracle RMAN).
+   Then trigger snapshot creation.
+   This ensures no corrupted data in backups.
+
+
+--> When would you choose Instance Store over EBS?
+a) Instance Store = ephemeral, high-speed local storage.
+   Use for temporary data (cache, scratch space).
+   EBS = persistent, survives instance stop/terminate.
+   Use for databases, logs, critical workloads.
+
+Q: How do you enforce encryption for all EBS volumes in an account?
+A:Enable EBS encryption by default in the account.
+  Use AWS KMS CMKs for key management.
+  Apply IAM policies to restrict creation of unencrypted volumes.
+  Audit with AWS Config rules.
+
+Q: How do you share EBS snapshots across accounts?
+A:Modify snapshot permissions to allow access to another AWS account.
+  Copy snapshot into target account.
+  Launch volume from snapshot in target account.
+  Ensure encryption keys are also shared if snapshot is encrypted.
+
+Q: What metrics do you monitor for EBS volumes?
+A:VolumeReadOps/WriteOps → IOPS activity.
+  VolumeReadBytes/WriteBytes → Throughput.
+  VolumeQueueLength → Pending I/O requests.
+
+Scenario: Compliance requires all EBS volumes to be encrypted. → Enable EBS encryption by default, enforce IAM policies, use KMS CMKs, audit with AWS Config.
+
+Scenario: You need to share an encrypted snapshot with another account. → Share snapshot + KMS key permissions, copy snapshot in target account, create volume.
+
+Scenario: Audit shows unencrypted volumes exist. → Identify via AWS Config, create encrypted snapshots, restore volumes from them.
+
+Scenario: Customer data must be encrypted with a customer-managed key. → Create CMK in KMS, specify it when creating EBS volumes.
+
+Scenario: EC2 fails to boot due to corrupted root volume. → Detach root volume, attach to another instance, repair filesystem, reattach.
+
+Scenario: EBS volume shows high latency. → Check CloudWatch metrics, upgrade to io2, enable EBS-optimized instances.
+
+Scenario: Volume is stuck in “attaching” state. → Verify AZ match, IAM permissions, detach and retry.
+
+Scenario: Application reports “disk full” but volume has space. → Check filesystem allocation, extend partition, run resize2fs or xfs_growfs.
+
+Scenario: Snapshot creation slows down application. → Use application-consistent snapshots (quiesce writes), schedule during low traffic.
+
+Scenario: Automate daily backups of critical volumes. → Use AWS Backup or DLM for scheduled snapshots.
+
+Scenario: Snapshots cost too much. → Use incremental snapshots, lifecycle policies to delete old ones.
+
+Scenario: Restore volume from snapshot in another AZ. → Create volume from snapshot in target AZ, attach to instance.
+
+Scenario: Need application-consistent backups. → Quiesce DB/app, flush buffers, then trigger snapshot.
+
+Scenario: Disaster recovery requires cross-region backups. → Copy snapshots to target region, automate with Lambda.
+
+Scenario: Move EBS volume to another AZ. → Snapshot → create new volume in target AZ → attach.
+
+Scenario: Migrate EBS volume to another account. → Share snapshot, copy to target account, create volume.
+
+Scenario: Lift-and-shift workload with EBS data. → Create AMI including volumes, copy AMI to target region/account.
+
+Scenario: Migrate on-prem data to EBS. → Use AWS DataSync or Snowball, import into EBS volumes.
+
+Scenario: gp2 volumes are expensive. → Switch to gp3 (cheaper, customizable performance).
+
+Scenario: Large archive data stored on EBS. → Move to S3 Glacier, keep only active data on EBS.
+
+Scenario: Unused volumes increasing cost. → Use Trusted Advisor to identify unattached volumes, delete them.
+
+Scenario: Snapshots consuming storage. → Consolidate snapshots, delete redundant ones.
+
+Scenario: Clustered app needs shared block storage. → Use io1/io2 Multi-Attach volumes with cluster-aware file system.
+
+Scenario: Big data pipeline requires high throughput. → Use st1 volumes for streaming workloads.
+
+Scenario: Cold data storage requirement. → Use sc1 volumes for lowest cost infrequent access.
+
+Scenario: Database requires consistent high IOPS. → Use io2 volumes with provisioned IOPS.
+
+Scenario: Application requires scaling storage without downtime. → Use Elastic Volumes to resize online.
+
+Scenario: Monitor EBS performance. → CloudWatch metrics: IOPS, throughput, queue length, burst balance.
+
+Scenario: Detect underutilized volumes. → Use Compute Optimizer or CloudWatch metrics to right-size.
+
+Scenario: Alert when snapshot fails. → CloudWatch Events + SNS notifications.
+
+Scenario: Track EBS usage trends. → Use CloudWatch dashboards, AWS Cost Explorer.
+
+Scenario: HPC workload needs ultra-low latency storage. → Use io2 volumes + placement groups + Elastic Fabric Adapter.
+
+Scenario: Application requires RAID setup. → Use RAID 0 striping across multiple EBS volumes for performance.
+
+Scenario: Multi-region DR strategy. → Replicate snapshots across regions, automate failover with CloudFormation.
+
+Scenario: Compliance requires immutable backups. → Use snapshot lock policies with AWS Backup Vault Lock.
+
+
+3.S3
+-->What is S3?
+    a)Amazon Simple Storage Service (Amazon S3) is an object storage service that provides scalability, durability, and security. It’s used to store and retrieve any amount of data, such as backups, websites, analytics data, and application content.
+
+-->How to host a website with S3?
+   a)You can host a static website (HTML, CSS, JavaScript) directly from an S3 bucket:
+     Create an S3 bucket with the same name as your domain.
+     Upload your website files.
+     Enable static website hosting in bucket properties.
+     Set index and error documents (e.g., index.html, error.html).
+     Make objects public or use CloudFront for secure distribution.
+
+-->What is the use of multipart upload?
+   a)Multipart upload lets you upload large files in parts (recommended for files >100 MB). Benefits:
+     Upload parts in parallel for speed.
+     Retry failed parts without restarting the whole upload.
+     Efficient handling of very large files (up to 5 TB per object).
+
+-->How many S3 buckets can you create in your account?
+   a)By default, you can create 10,000 buckets per AWS account. With a quota increase request, you can go up to 1 million buckets.
+
+-->What is default size of S3 Bucket?
+   a)there is no default size limit for an S3 bucket. Each bucket can store an unlimited number of objects, and each object can be up to 5 TB in size
+
+Scenerio based questions on s3.
+
+Q: How do S3 bucket policies differ from IAM policies? 
+A: IAM policies apply to users/roles across AWS, while bucket policies apply directly to the bucket and control access at the resource level. Bucket policies are resource-based; IAM policies are identity-based.
+
+Q: What are S3 Access Points and when would you use them? 
+A: Access Points provide unique hostnames with specific permissions for shared datasets. They simplify managing access for multiple applications or teams.
+
+Q: How do you enforce encryption at rest and in transit?
+A: At rest: enable SSE-S3, SSE-KMS, or SSE-C. In transit: enforce HTTPS-only access via bucket policies.
+
+Q: What is S3 Object Lock?
+A: It prevents objects from being deleted or overwritten for a defined retention period. Useful for compliance (WORM storage).
+
+Q: How would you restrict access to S3 objects to only VPC endpoints? 
+A: Use a bucket policy with aws:SourceVpce condition to allow access only via the VPC endpoint.
+
+🌐 Data Management & Storage Classes
+Q: Explain differences between S3 Standard, Intelligent-Tiering, Glacier, Glacier Deep Archive. 
+A: Standard = frequent access, high durability. Intelligent-Tiering = automatic cost optimization. Glacier = archival, retrieval in minutes/hours. Deep Archive = lowest cost, retrieval in hours.
+
+Q: How do lifecycle policies help optimize storage costs? 
+A: They automatically transition objects between storage classes or delete them after a set time.
+
+Q: What happens when you transition objects to Glacier? 
+A: Objects are archived; you must initiate a restore request to access them, which takes time depending on retrieval tier.
+
+Q: How does Intelligent-Tiering optimize costs? 
+A: It monitors access patterns and moves objects between frequent and infrequent tiers automatically.
+
+⚡ Performance & Scalability
+Q: How does S3 handle high request rates? 
+A: S3 automatically scales partitions. It now supports virtually unlimited request rates without manual prefixing.
+
+Q: What is S3 Transfer Acceleration? 
+A: Uses AWS edge locations to accelerate uploads/downloads over long distances.
+
+Q: Explain multipart upload advantages. 
+A: Upload large files in parts, retry failed parts, parallelize uploads, handle up to 5 TB objects.
+
+Q: What is S3 Select? 
+A: Allows querying subsets of object data using SQL, reducing data transfer and improving performance.
+
+🔄 Replication & Availability
+Q: What is Cross-Region Replication (CRR)? 
+A: Automatically replicates objects across regions for disaster recovery or compliance.
+
+Q: Explain Same-Region Replication (SRR). 
+A: Replicates within the same region for compliance, backup, or log aggregation.
+
+Q: Can you replicate objects retroactively? 
+A: No, replication only applies to new objects after enabling. Existing objects must be copied manually.
+
+🛠️ Advanced Features
+Q: What is S3 Inventory? 
+A: Provides a CSV/ORC/Parquet report of objects, metadata, and encryption status for auditing.
+
+Q: Explain S3 Event Notifications. 
+A: Trigger actions (Lambda, SNS, SQS) when objects are created, deleted, or modified.
+
+Q: What are S3 Batch Operations? 
+A: Perform bulk actions (copy, tag, invoke Lambda) on millions/billions of objects at once.
+
+Q: What is S3 Object Lambda? 
+A: Lets you transform data on-the-fly (e.g., redacting PII) when accessed via GET requests.
+
+💰 Cost Optimization
+Q: How do you monitor and optimize S3 costs? 
+A: Use AWS Cost Explorer, S3 Storage Lens, lifecycle policies, and Intelligent-Tiering.
+
+Q: What is Requester Pays bucket? 
+A: Shifts data transfer costs to the requester instead of the bucket owner.
+
+🧩 Integration & Real-World Scenarios
+Q: How do you host a static website on S3? 
+A: Enable static website hosting, upload files, set index/error pages, make objects public or use CloudFront.
+
+Q: How does CloudFront integrate with S3? 
+A: CloudFront caches and distributes S3 content globally with lower latency and security controls.
+
+Q: How do you secure S3 as a data lake? 
+A: Use IAM roles, bucket policies, encryption, Access Points, and Lake Formation for fine-grained access.
+
+Q: What are common troubleshooting steps when S3 objects are not accessible? 
+A: Check bucket policy, IAM permissions, object ACLs, encryption settings, and region mismatch.
+
+##############################################################################################################################
+
+4.VPC
+-->What is VPC?
+A)VPC is a logically isolated section of the AWS cloud where you can launch resources (EC2, RDS, etc.).
+  It gives you control over networking: IP ranges, subnets, route tables, gateways, and security.
+  Think of it as your own private data center inside AWS.
+
+-->What is CIDR which VPC supports?
+A)CIDR (Classless Inter-Domain Routing) defines the IP address range for your VPC.
+  AWS VPC supports IPv4 CIDR blocks from /16 (65,536 IPs) to /28 (16 IPs).
+  Example: 10.0.0.0/16 → 65,536 IP addresses.
+  VPC also supports IPv6 CIDR blocks (/56 size) for global addressing.
+
+-->How does VPC peering work?
+A) VPC Peering connects two VPCs so they can route traffic between each other using private IPs.
+   It’s a point-to-point connection — no transitive routing (VPC A ↔ VPC B, but A cannot reach C through B).
+   Peering works across accounts and regions.
+   You must update route tables in both VPCs to allow communication.
+
+-->What is DHCP and DNS options available in VPC?
+A) DHCP Options Set: Controls how instances in the VPC get DNS and domain name settings.
+   You can specify domain name, DNS servers, NTP servers, NetBIOS settings.
+   DNS in VPC:
+   Amazon provides a DNS resolver at the base of the VPC CIDR (+2 address, e.g., 10.0.0.2).
+   You can enable/disable DNS resolution and DNS hostnames in VPC settings.
+   Useful for resolving internal AWS service endpoints and assigning hostnames to instances.
+
+-->What is VPC Flow Logs?
+A) VPC Flow Logs capture IP traffic metadata going to and from network interfaces in your VPC.
+   They record info like source/destination IP, ports, protocol, action (accept/deny).   
+   Flow logs can be published to CloudWatch Logs or S3 for monitoring, troubleshooting, and security analysis.
+   Example use cases: Detecting unusual traffic, troubleshooting connectivity, auditing compliance.
+
+-->Why do we use NACL with VPC?
+A)Network Access Control Lists (NACLs) are stateless firewalls at the subnet level.
+  They control inbound and outbound traffic using rules (allow/deny).
+  Key differences vs Security Groups:
+  NACLs are stateless (return traffic must be explicitly allowed).
+  Security Groups are stateful (return traffic automatically allowed).
+  Use NACLs for additional layer of security — e.g., blocking specific IP ranges at subnet level.
+
+1.You must ensure no EC2 instances in a VPC ever get public IPs. How would you enforce this?
+Goal: Prevent accidental internet exposure.
+Approach: Disable auto-assign public IPs on all subnets, prohibit IGW attachment via Service Control Policies (SCPs), and block Elastic IP creation with SCPs. Use AWS Config rules to flag violations. Route outbound-only traffic via NAT Gateways.
+Trade-offs: Developers lose convenience of direct SSH/HTTP; use SSM Session Manager and bastion hosts in private subnets.
+Checks: Subnet attributes, IGW presence, Elastic IP usage, Config compliance dashboards.
+
+2. A compliance team requires logging of all rejected traffic. How do you implement this?
+Goal: Full audit of blocked packets for security/compliance.
+Approach: Enable VPC Flow Logs at VPC/subnet/ENI scope with filter “REJECT.” Send to CloudWatch Logs or S3, then analyze with Athena/SIEM.
+Use cases: Detect misconfigured NACLs/SGs, identify scans/brute-force attempts, prove compliance.
+Caveats: Flow Logs are metadata (not payload), and some traffic types (e.g., instance metadata, DNS to local resolver) may have limitations.
+
+3. Developers need access to S3, but traffic must never leave AWS’s private backbone. What’s your design?
+Goal: Keep data on AWS private backbone.
+Approach: Create an S3 Gateway Endpoint in the VPC and enforce bucket policy with aws:SourceVpce condition; optionally restrict by principal/role.
+Benefits: No public internet path, reduced egress cost, simpler security posture.
+Pitfalls: Ensure routes to prefix list for endpoint exist and clients use regional S3 endpoints.
+
+4. You must block a known malicious IP range across all subnets. Which control do you use?
+Goal: Subnet-wide block at network edge.
+Approach: Use NACLs (stateless, support deny). Add inbound and outbound deny rules for malicious CIDRs, and ensure rule ordering precedence.
+Contrast: Security Groups can’t deny; NACLs are the correct control.
+Risk: Overly broad denies can break legitimate traffic; test in a non-prod subnet first.
+
+5. RDS must only be accessible from EC2 in the same VPC. How do you configure this?
+Goal: Limit DB exposure to app tier.
+Approach: Create RDS SG allowing inbound from an EC2 SG (SG-to-SG reference). Avoid IP-based rules. Disable public accessibility for RDS.
+Hardening: Enforce TLS, IAM auth where supported, and subnet placement in private subnets.
+Outcome: Dynamic, least-privilege access as instances join/leave the app SG.
+
+6. You need to enforce encryption in transit for all VPC traffic. How do you achieve this?
+Goal: End-to-end TLS and secure interconnects.
+Approach: Mandate TLS for app endpoints, ALB/NLB TLS listeners, use IPsec Site-to-Site VPN for hybrid, MACsec on Direct Connect, and enforce HTTPS-only with policies (S3, APIs).
+Gaps: Intra-VPC traffic isn’t automatically encrypted; rely on application/TLS or encrypted overlay.
+Validation: TLS configs, cipher suites, compliance scans.
+
+7. A customer requires WORM storage compliance. How do you integrate S3 Object Lock with VPC?
+Goal: Immutable archives accessible only from controlled networks.
+Approach: Enable Object Lock (governance/retention) on buckets; restrict access via S3 Gateway Endpoint policy and bucket policy.
+Checks: Retention/legal hold settings, KMS key policies, endpoint scope.
+Note: Object Lock requires specific bucket settings at creation; plan ahead.
+
+8. You must restrict API Gateway access to only your VPC. What’s the approach?
+Goal: Private-only API consumption.
+Approach: Use Private APIs in API Gateway with VPC endpoints (Interface type) and appropriate resource policies. Configure NLB/private integrations when needed.
+Benefits: Eliminates public exposure; traffic stays within VPC.
+Considerations: DNS setup for private hosted zones; client VPC associations.
+
+9. How do you enforce DNS resolution for private hosted zones only?
+Goal: Internal-name resolution, no public DNS dependency.
+Approach: Associate Route 53 Private Hosted Zones to VPCs; enable DNS resolution, and selectively disable DNS hostnames if you don’t need public-style names. Ensure DHCP Options Set uses AmazonProvidedDNS.
+Hybrid: Use Resolver endpoints for on-prem integration.
+Pitfall: Disabling hostnames can impact services needing public names; evaluate carefully.
+
+10. You need centralized firewall inspection for multiple VPCs. How do you design this?
+Goal: Consistent security controls and simplified operations.
+Approach: Deploy AWS Network Firewall (or third-party) in an inspection VPC. Use Transit Gateway (TGW) attachments; route spoke VPC traffic through the firewall via TGW route tables.
+Patterns: Centralized egress, east-west inspection between VPCs, and segmentation.
+Complexity: Requires careful route table and return-path design; test reachability.
+
+Connectivity and peering (11–20)
+
+11. Two VPCs in different accounts must communicate securely. How do you set this up?
+Goal: Secure connectivity across accounts.
+Approach: Use VPC peering (simple, non-transitive) or TGW (scalable, hub-and-spoke). Share TGW via AWS RAM for cross-account attachments. Configure routes and SGs; avoid overlapping CIDRs.
+Security: Use tags, SCPs, and TGW route tables for segmentation.
+Trade-offs: TGW adds cost but reduces operational complexity versus peering meshes.
+
+12. You need hub‑and‑spoke connectivity between 20 VPCs. What’s the best design?
+Goal: Simplify routing and control.
+Approach: Transit Gateway as hub; each VPC is a spoke with attachment. Use multiple TGW route tables to segment traffic (prod vs non-prod).
+Why not peering: Full mesh peering would be n(n-1)/2 connections (190 for 20 VPCs), operationally unmanageable.
+Extras: TGW flow logs for visibility; centralized egress design.
+
+13. Two VPCs have overlapping CIDRs but must communicate. How do you solve this?
+Problem: Native routing breaks with overlapping IP spaces.
+Solutions: PrivateLink to expose specific services without layer-3 routing; TGW with NAT translation (AWS now supports NAT traversal via appliances); or re-IP one VPC.
+Trade-offs: PrivateLink is service-specific; NAT adds complexity; re-IP is disruptive.
+
+14. You want to share logging services across multiple VPCs. How do you design a shared services VPC?
+Goal: Central services (logging, monitoring, AD/DNS) shared securely.
+Approach: Build a shared-services VPC attached via TGW, expose services via PrivateLink or SG-controlled endpoints, and restrict inbound via SGs/NACLs.
+Benefits: Reduce duplication and centralize controls.
+Governance: Use org-level controls to limit who can modify shared services.
+
+15. You need low‑latency cross‑region communication. Which service do you use?
+Goal: Minimize latency and jitter across regions.
+Approach: TGW inter-region peering keeps traffic on AWS backbone; Global Accelerator for user-to-app routing across regions.
+Design: Prefer regional proximity; consider data residency/legal requirements.
+Monitoring: TGW metrics, Reachability Analyzer.
+
+16. You want selective service exposure across VPCs. How do you achieve this?
+Goal: Avoid broad peering; only expose necessary endpoints.
+Approach: PrivateLink endpoints on consumer VPCs to target NLBs in provider VPCs; use resource policies and SGs for control.
+Benefits: No route table changes or full trust; supports overlapping CIDRs.
+Caveats: Works for TCP; design around service integration.
+
+*17. You must connect VPCs to on‑premises with redundancy. What’s your design?
+Goal: Highly available hybrid connectivity.
+Approach: Direct Connect (DX) primary with two links across separate devices/locations; VPN overlay for failover; BGP for route priorities.
+Routing: Prefer DX with lower AS path, then VPN fallback.
+Testing: Planned failover exercises; monitor CloudWatch metrics for VPN/DX.
+
+18. You want centralized egress filtering for multiple VPCs. How do you implement this?
+Goal: Controlled outbound internet access.
+Approach: Spoke VPCs attach to TGW; route 0.0.0.0/0 to a hub VPC where NAT Gateways and firewalls enforce egress policies.
+Benefits: Single control-plane for egress; consistent monitoring/logging.
+Risks: SPOF if hub fails; deploy multi-AZ, multi-region redundancy.
+
+19. You need to connect workloads in different AWS accounts without peering. What’s the solution?
+Goal: Central control without many peering agreements.
+Approach: Share TGW using AWS RAM; each account attaches its VPC; control segmentation via TGW route tables (black/white lists).
+Security: Central team manages TGW; app teams manage VPC SGs.
+Outcome: Scalable multi-account networking.
+
+20. How do you troubleshoot asymmetric routing in a peered VPC setup?
+Symptoms: Requests succeed but responses fail, or sporadic connectivity.
+Steps: Validate route tables on both sides, ensure SGs allow return traffic, check NACLs for both directions, and avoid overlapping routes. Use Reachability Analyzer to trace.
+Fixes: Add missing return routes; align NACL inbound/outbound; consider TGW to simplify routing paths.
+
+High availability and multi-AZ (21–30)
+
+21. NAT Gateway in one AZ fails. How do you design for resilience?
+Issue: Single NAT Gateway causes cross-AZ dependency and outage risks.
+Approach: Deploy one NAT Gateway per AZ; route private subnets in each AZ to their local NAT Gateway.
+Benefits: AZ isolation and resilience; lower cross-AZ data transfer.
+Monitoring: NAT errors/data metrics; alarms for spikes/failures.
+
+22. You must design RDS with automatic failover. How do you configure subnet groups?
+Approach: Create DB subnet groups with subnets in at least two AZs; enable Multi-AZ during DB creation.
+Effect: Automatic failover to standby on failure; minimal downtime.
+Hardening: Private subnets, SG references from app tier, TLS enforced.
+Trade-offs: Slightly higher cost; standby resource allocation.
+
+23. You want to balance traffic across AZs. Which load balancer do you use?
+Approach: Use ALB with subnets mapped in multiple AZs; enable cross-zone load balancing if needed.
+Benefits: Better fault tolerance and distribution.
+Caveats: Cross-zone LB may impact data transfer pricing; monitor.
+
+24. You must design a DR strategy across regions. What’s your approach?
+Goal: Recover from regional failures.
+Approach: Secondary region VPCs pre-provisioned; use Route 53 failover/routing policies; data replicated via S3 CRR, Aurora Global DB, DynamoDB Global Tables; terraform/IaC for parity.
+Runbooks: DNS flip, warm standby activation, health checks.
+Testing: Regular DR drills.
+
+25. You want to avoid single points of failure in routing. How do you design route tables?
+Approach: Redundant IGWs are not possible, but redundant paths are: multiple NAT Gateways, multiple VPN tunnels, multiple TGW attachments as needed; separate route tables per subnet tier.
+Outcome: Failover resiliency; reduced blast radius.
+Validation: Simulated path failures; reachability tests.
+
+26. EC2 workloads must survive AZ failure. How do you configure Auto Scaling?
+Approach: Auto Scaling Groups spanning multiple AZs; use ALB/NLB health checks; place data stores in multi-AZ (or stateless app).
+Extra: Use EFS/EBS multi-attach only where supported; externalize state (DB, caches).
+Result: Automatic replacement and traffic shift.
+
+27. You want subnet‑level isolation between workloads. How do you enforce this?
+Approach: NACL deny rules for inter-subnet isolation; SG for workload control.
+Example: Block 10.0.1.0/24 from 10.0.2.0/24 while allowing egress to NAT.
+Risk: Overly strict NACLs can break management traffic; document and test.
+
+28. You must design active‑active multi‑region architecture. Which services do you use?
+Approach: Global Accelerator to direct users to nearest healthy region; replicate state via global databases/queues; consistent VPC design per region; stateless app layer.
+Challenges: Data consistency, conflict resolution, and routing policies.
+Monitoring: Health checks, latency metrics.
+
+29. You need to ensure NAT traffic doesn’t cross AZs. How do you configure routing?
+Approach: Per-AZ route tables pointing to local NAT Gateway; prohibit route leaking across AZ.
+Benefits: Avoid cross-AZ charges and dependencies.
+Check: Validate each subnet’s route to the correct NAT.
+
+30. You want to enforce compliance that workloads span multiple AZs. How do you enforce this?
+Approach: Use AWS Config custom rules or policy checks to ensure ASGs have ≥2 AZs; SCPs to block single-AZ patterns in prod; CI/CD guardrails.
+Outcome: Consistent HA posture.
+Governance: Exceptions require approvals.
+
+Hybrid connectivity (31–40)
+
+31. You need secure hybrid connectivity for sensitive workloads. Which services do you use?
+Approach: Direct Connect private VIF for deterministic performance; MACsec encryption on supported ports; VPN as backup.
+Routing: Prefer DX path via BGP metrics; VPN fails over automatically.
+Security: On-prem firewalls, TGW for segmentation, GuardDuty for detection.
+
+32.You want backup connectivity to on‑premises. How do you configure failover?
+Approach: Two IPsec VPN tunnels in separate AZs; health checks and BGP priorities; static routes only for last resort.
+Testing: Simulate DX failure; observe automatic VPN takeover.
+Logging: CloudWatch VPN metrics/alarms.
+
+33. You must connect multiple on‑premises sites to AWS. How do you design this?
+Approach: Transit Gateway with multiple attachments; route tables to segment sites (prod vs dev vs partners).
+Scaling: TGW scales better than multiple VGWs; central monitoring.
+Security: Use TGW route table isolation and NACL/SG boundaries.
+
+34. You want to extend Active Directory into AWS. How do you configure VPC connectivity?
+Approach: Deploy AD in private subnets across AZs; use AWS Managed Microsoft AD or EC2 AD; connect via VPN/DX; configure conditional forwarders in Route 53 Resolver
+Hardening: SGs limited to LDAP/Kerberos ports; IAM integration where applicable.
+Outcome: Seamless auth across hybrid.
+
+35. On‑premises DNS must resolve AWS private names. How do you configure this?
+Approach: Route 53 Resolver inbound endpoints; update on-prem DNS to forward specific zones to endpoint IPs; restrict via SGs.
+Benefits: Unified naming; least privilege.
+Caveats: Plan IP ranges for endpoints; monitor query logs.
+
+36. AWS workloads resolving on-prem DNS names
+Approach: Route 53 Resolver outbound endpoints with forwarding rules to on-prem DNS; SGs allow UDP/TCP 53; VPCs associate with rules.
+Benefits: Transparent resolution for hybrid apps.
+Monitoring: Resolver query logging.
+
+37. Gradual migration from on-prem
+Approach: Build hybrid VPC with VPN/DX; lift smaller services first; use data sync tools (DMS, DataSync); maintain overlapping services with careful routing; decommission in phases.
+Risks: Overlapping IPs; plan NAT or re-IP early.
+Governance: Change management and rollback plans.
+
+38. Minimize latency for hybrid workloads
+Approach: Choose regions closest to DX locations; place critical workloads in nearest AZs; Global Accelerator for user ingress; tune MTUs and TCP settings.
+Measure: End-to-end latency monitoring; traceroutes on private links.
+
+39. Hybrid compliance monitoring
+Approach: VPC Flow Logs, TGW Flow Logs, GuardDuty, Security Hub; export to SIEM; unified alerting.
+Outcome: Central visibility across hybrid networks.
+Automations: Lambda responders for common findings.
+
+40. Centralized hybrid traffic inspection
+Approach: Inspection VPC with Network Firewall; connect TGW attachments from on-prem and VPCs; route through firewall subnets; log to S3/CloudWatch.
+Challenges: Asymmetric paths; ensure return routing via TGW/firewall.
+
+Monitoring, cost, and troubleshooting (41–50)
+
+41. You must detect anomalous traffic patterns in VPC. Which services do you use?
+Approach: Enable Flow Logs and GuardDuty; create CloudWatch anomaly detection alarms; analyze with Athena.
+Signals: Port scans, brute force, data exfiltration, unusual geo paths.
+Response: Automate SG/NACL changes carefully; incident runbooks.
+
+42. NAT Gateway costs are too high. How do you optimize?
+Causes: Per-subnet NAT, cross-AZ traffic, large data egress.
+Fixes: Consolidate to per-AZ NAT Gateways; ensure local routing; move infrequent/batch jobs to S3 endpoints or VPC endpoints for services; consider NAT Instances for low-throughput workloads.
+Monitor: Data processed metrics; cost explorer by usage type.
+
+43. You must troubleshoot dropped packets. Which tools do you use?
+Steps:
+Check Flow Logs for REJECTs and reasons (SG/NACL).
+Validate SG rules (stateful) and NACL rules (stateless both directions).
+Verify route tables for destination paths; confirm TGW/peering routes.
+Inspect OS firewalls (iptables), service ports, and health checks.
+Tools: Reachability Analyzer, packet captures (if using appliances).
+
+44. You want to monitor inter‑VPC traffic. Which logs do you enable?
+Approach: Enable Transit Gateway Flow Logs; correlate with VPC Flow Logs; use tags/account IDs to segment analytics.
+Benefits: Visibility into east-west traffic; detect noisy neighbors.
+Analysis: Athena/QuickSight dashboards for patterns.
+
+45. Enforce no public IPs compliance
+Approach: SCPs to block IGW/EIP, Config rules to detect public IPs, automated remediation via Lambda (detach EIP, quarantine instance SG).
+Governance: Exceptions handled via change approvals.
+Reporting: Compliance dashboards.
+
+46. Audit DNS queries inside VPC
+Approach: Route 53 Resolver query logging to CloudWatch/S3; filter for suspicious domains; integrate with GuardDuty DNS findings.
+Use cases: Malware C2 detection, data exfiltration via DNS, misconfig checks.
+Privacy: Handle logs with appropriate retention policies.
+
+47. Troubleshoot latency between AZs
+Approach: Validate path (avoid cross-AZ NAT/LB if possible), check NLB/ALB cross-zone settings, confirm TGW routes; use CloudWatch metrics and Reachability Analyzer.
+Fixes: Localize NAT/LB; pin traffic to same AZ where feasible.
+Measure: App-level latency APM alongside network metrics.
+
+48. Optimize cross-region data transfer costs
+Approach: Use S3 CRR with Transfer Acceleration for edge-optimized paths where appropriate; compress data; minimize chatty protocols; cache via CloudFront; consider data locality strategies.
+Trade-offs: TA adds per-GB cost; ensure net savings via speed and reduced retries.
+Monitor: Detailed billing by usage type, Data Transfer graphs.
+
+49. Detect misconfigured route tables
+Approach: VPC Reachability Analyzer to simulate paths; AWS Config rules to validate expected routes; periodic audits via IaC drift detection.
+Symptoms: Blackholes, asymmetric paths, unintended internet egress.
+Remediation: Correct routes, propagate TGW changes, document standards.
+
+50. You want to visualize VPC traffic flows for troubleshooting. Which service do you use?
+Approach: Combine Flow Logs/TGW Flow Logs with visualization tools (Athena + QuickSight or SIEM dashboards). For live path analysis use Reachability Analyzer.
+Outcome: Clear maps of traffic paths, choke points, and misconfigurations.
+Practice: Build dashboards aligned to subnets, AZs, accounts, and tags.
+
+#######################################################################################################
+
+5.IAM
+-->What is IAM?
+   (IAM) is a web service that lets you securely control access to AWS resources. It manages authentication (who can sign in) and authorization (what they can do). You can create users, groups, roles, and policies to enforce least privilege.
+
+-->What is more secure IAM user OR IAM role?
+   IAM Users are long-term identities with permanent credentials (passwords, access keys). IAM Roles are temporary, assumed by users or services, and issue short-lived credentials. Roles are more secure because they reduce the risk of leaked long-term keys and support cross-account delegation
+
+-->How to create custom IAM policy?
+   Custom policies are JSON documents defining allowed/denied actions on resources. You can create them via Console, CLI, or API
+
+-->How do you manage password policy for IAM Users?
+   You set an account-wide password policy: minimum length, complexity (uppercase, numbers, symbols), expiration, and reuse prevention. This is configured in IAM Console under Account Settings → Password Policy
+
+-->What will you do if you want to an IAM user to reset password at next login?
+  When creating or updating a user’s login profile, check the option “Require password reset at next sign-in.” This forces the user to change their password immediately after logging in
+  
+-->How do you rotate Access key of IAM users?
+  Best practice is to rotate keys every 90 days. Steps:
+   Create a new access key.
+   Update applications to use the new key.
+   Deactivate and delete the old key.
+   You can automate rotation with Lambda + Secrets Manager.
+
+-->How do you enable MFA with IAM users?
+  In IAM Console, select the user → Security credentials → Assign MFA device. Options include virtual MFA apps, hardware tokens, or FIDO2 keys. MFA adds a second factor beyond password.
+
+-->What are the supported Devices by AWS MFA?
+  Virtual MFA apps (Google Authenticator, Authy, Duo, Microsoft Authenticator)
+  Hardware MFA devices (Gemalto tokens, YubiKey)
+  FIDO2 security keys (passkeys, USB/NFC keys)
+
+-->How many rules can I associate with 1 IAM user by default?
+  By default, you can attach up to 10 managed policies to a single IAM user, role, or group. This quota can be increased to 20 via request.
+
+IAM roles vs users in production automation
+Question: Developers are embedding IAM user access keys in scripts for CI/CD. How do you fix this without breaking automation?
+Answer: Replace long-lived IAM user keys with role-based, short-lived credentials via STS. For EC2, use instance profiles; for containers, use IRSA (IAM Roles for Service Accounts) on EKS; for CI/CD, use OIDC federation to assume roles. This removes hardcoded secrets, reduces blast radius, and enables centralized policy management.
+Key steps: Create roles with least privilege; update workloads to fetch credentials via metadata/STS; revoke old keys after cutover.
+Trade-offs: Requires code/config changes; initial migration effort but strong security gain.
+Controls: Use IAM Access Analyzer and Config to detect residual user keys and non-compliant patterns.
+
+Temporary contractor access with tight scope
+Question: A contractor needs limited S3 access for two weeks. How do you grant and expire access automatically?
+Answer: Create a time-bound IAM role with minimal S3 permissions, and require MFA and STS AssumeRole. Use policy conditions (e.g., DateLessThan) for expiry; optionally automate revocation via change calendar.
+Why roles: No persistent identity; short-lived, auditable sessions; easy revocation.
+Pitfalls: Avoid wildcard resource actions; ensure bucket policies allow the role’s principal.
+
+Enforcing organization-wide least privilege
+Question: How do you enforce least privilege across 100 developers while enabling self-service?
+Answer: Use IAM groups for role-based access, permission boundaries for delegated role creation, and SCPs to set org guardrails (deny wildcards, block sensitive APIs). Integrate Access Analyzer to identify public/cross-account access and review policy changes via Code Review + CI.
+Benefits: Scalable governance with controlled flex; reduces privilege creep.
+
+MFA everywhere without user friction
+Question: You must enable MFA for all console users with minimal disruption. What’s your rollout?
+Answer: Enforce MFA-required sign-in via IAM policies; use virtual MFA apps or FIDO2 keys; phase deployment by groups; monitor adoption with Credential Reports and Config rules; implement break-glass admin accounts with strict logging.
+Trade-offs: Extra login step; improved resilience against credential theft.
+Operational tip: Train users and provide step-by-step MFA setup guides.
+
+Password policies and forced resets
+Question: A security audit requires complex passwords and immediate resets for certain users. How do you comply?
+Answer: Set account-wide password policy (length, complexity, rotation, reuse prevention). For specific users, update login profile to require password reset at next sign-in. Automate checks with Config and reports.
+Pitfalls: Over-rotation can drive users to risky behaviors; balance complexity with MFA.
+
+Key rotation at scale
+Question: How do you rotate IAM access keys for legacy systems without downtime?
+Answer: Implement a dual-key rotation pattern: create a new key, update applications to use it, test, then deactivate and delete the old key. Track rotation windows, automate via Lambda/Step Functions, and store keys in Secrets Manager.
+Risk mitigation: Canary rotation on non-critical apps first; telemetry via CloudTrail.
+
+Cross-account access with strong boundaries
+Question: You need to give a build system in Account A access to a bucket in Account B. How do you do it securely?
+Answer: Create a role in Account B with trust policy allowing AssumeRole from Account A’s principal; attach minimal S3 policy; add bucket policy to allow the role; require ExternalId/MFA as needed.
+Benefits: No resource duplication; auditable cross-account sessions; strong separation.
+
+Virtual private cloud
+No public IPs policy with developer agility
+Question: Developers keep launching EC2 with public IPs. You must enforce private-only networking while allowing secure access. What’s your design?
+Answer: Disable auto-assign public IPs on subnets; remove IGW from workloads VPCs; provide SSM Session Manager for admin access; route outbound-only via per-AZ NAT Gateways; enforce via SCPs and Config.
+Trade-offs: Requires SSM setup and IAM roles; dramatically reduces exposure.
+
+Centralized egress control
+Question: Several VPCs need internet egress with inspection. How do you centralize this?
+Answer: Build an egress VPC with NAT Gateways and Network Firewall; attach spokes via Transit Gateway; route 0.0.0.0/0 from spokes to hub; enforce outbound rules centrally.
+Benefits: Consistent policy, easier audits; cost-effective at scale.
+Pitfalls: Hub SPOF—deploy multi-AZ/multi-region; careful route table design to avoid asymmetric paths.
+
+Overlapping CIDRs between two VPCs
+Question: You must connect workloads across two VPCs that already overlap in CIDR. What options exist?
+Answer: Avoid peering. Use PrivateLink to expose only service endpoints (TCP) or deploy NAT/translation via appliances behind Transit Gateway. Long-term, re-IP is the cleanest fix.
+Trade-offs: PrivateLink limits to NLB/TCP; NAT adds complexity; re-IP disrupts, but simplifies future growth.
+
+Multi-account hub-and-spoke
+Question: You’re onboarding 20 VPCs across multiple accounts. What’s your connectivity model?
+Answer: Use Transit Gateway as hub; AWS RAM to share TGW; segment traffic via TGW route tables; integrate TGW Flow Logs for visibility; centralize egress and inspection via dedicated VPC.
+Why TGW: Peering mesh is unmanageable; TGW scales operationally.
+
+NAT Gateway cost control
+Question: NAT costs doubled last month. What optimizations do you apply?
+Answer: Ensure per-AZ NAT Gateways with local routing to avoid cross-AZ charges; eliminate NAT usage by adding Gateway/Interface VPC Endpoints for S3/DynamoDB and private service access; batch/patch via SSM; compress data; monitor DataProcessed metrics.
+Outcome: Reduced egress, lower cross-AZ traffic, better cost profile.
+
+VPC flow logs and anomaly response
+Question: You detect unusual outbound connections at night. How do you investigate and respond?
+Answer: Enable Flow Logs (VPC/subnet/ENI) and GuardDuty; query logs in Athena; correlate with CloudTrail for API activity; if malicious, auto-isolate via SG changes and Network Firewall rules. Document incident and post-mortem.
+
+Private service-to-service access
+Question: How do services in different VPCs communicate without broad network trust?
+Answer: Use PrivateLink to expose specific NLB-backed endpoints from provider VPC; consumers create interface endpoints; control via endpoint policies and SGs; no route table changes; works with overlapping CIDRs.
+Benefits: Granular, secure, simple for consumers.
+
+DNS in hybrid VPC design
+Question: On-premises must resolve AWS private names, and AWS must resolve on-prem DNS. How do you design DNS?
+Answer: Deploy Route 53 Resolver inbound endpoints for on-prem to query VPC; deploy outbound endpoints for VPC to forward to on-prem DNS; manage rules centrally; log queries for audits.
+Considerations: Security groups on endpoints; segmentation by VPC.
+
+EC2 and compute
+Private subnet patching without internet
+Question: EC2 in private subnets need OS patches. How do you do it securely?
+Answer: Use SSM Patch Manager and Session Manager; allow SSM endpoints via interface endpoints; avoid NAT entirely. If NAT required, ensure per-AZ NAT routing.
+Benefits: No public IPs, strong audit trail, least privilege.
+
+Auto Scaling fails to launch instances
+Question: ASG reports launch failures. What’s your systematic debug?
+Answer: Check launch template (AMI, instance profile, SG/NACL, subnets), quotas (capacity), Spot/On-Demand settings, and CloudTrail for errors; run Reachability Analyzer; validate IAM role permissions (EC2, SSM).
+Resolution: Fix misconfigs; ensure subnets across AZs for HA; add health checks.
+
+Bastionless admin access
+Question: Security team wants to remove bastion hosts. How do admins still access EC2?
+Answer: Replace SSH bastions with SSM Session Manager; require MFA, IAM role on instances, and log sessions to CloudWatch/S3. Optionally use EC2 Instance Connect for short-lived SSH if necessary.
+Trade-offs: New admin workflow; significant reduction in exposure.
+
+Cross-account EC2 access to S3
+Question: EC2 in Account A needs to read a bucket in Account B. How do you configure it?
+Answer: Attach an instance profile role in A; grant AssumeRole into a role in B via trust policy; bucket policy allows role in B; EC2 assumes role for access. Avoid bucket-wide public policies.
+
+Simple storage service
+Static site hosting with secure access
+Question: You need to host a static website with HTTPS and private origin. What’s your setup?
+Answer: S3 bucket with static hosting disabled; serve via CloudFront; use Origin Access Control (OAC) to secure origin; ACM certificate for HTTPS; WAF for protection; caching and versioning enabled.
+Benefits: No public S3; global distribution; DDoS mitigation.
+
+Lifecycle management for backup sprawl
+Question: Backups are piling up in S3. How do you consolidate and reduce cost?
+Answer: Define lifecycle policies to expire or transition objects (e.g., daily→weekly→monthly; transition to Glacier/Deep Archive); use Storage Lens for visibility; enforce object tagging for policy application; verify retention/compliance needs.
+Result: Lower storage cost, controlled retention, auditable policies.
+
+Multipart upload for large artifacts
+Question: You upload 2 TB data sets to S3 regularly. What’s the best practice?
+Answer: Use Multipart Upload with parallel parts (e.g., 16–32 MB part size); enable resumable uploads; retry failed parts; leverage S3 Transfer Acceleration if global clients; checksum validation for integrity.
+Pitfalls: Clean up abandoned uploads to avoid cost; monitor incomplete MPU.
+
+S3 access locked to VPC
+Question: Ensure apps access S3 only via private VPC. How?
+Answer: Create S3 Gateway Endpoint; attach policy enforcing aws:SourceVpce; ensure routes include endpoint prefix list; remove public S3 access; audit via Access Analyzer and Bucket Policy Checks.
+
+Hybrid networking
+Highly available on-prem to AWS
+Question: Design HA connectivity between data center and AWS.
+Answer: Use Direct Connect for primary (redundant links, diverse paths), Site-to-Site VPN as backup over the internet; terminate at Transit Gateway for scalable multi-VPC connectivity; set BGP metrics for preferred DX path; enable MACsec if required; test failover quarterly.
+Benefits: Predictable bandwidth; secure fallback; central routing.
+
+Multi-site connectivity
+Question: Connect three data centers to four AWS VPCs. What’s the pattern?
+Answer: TGW with multiple attachments (DXGW/VGW/VPN); TGW route tables segment sites (prod/dev/partners); centralize egress and inspection; monitor TGW Flow Logs.
+Trade-offs: TGW cost vs operational simplicity; consider consolidation.
+
+Hybrid DNS and service discovery
+Question: Apps need consistent DNS across hybrid. How?
+Answer: Route 53 Private Hosted Zones for AWS names; Resolver inbound/outbound endpoints for hybrid resolution; conditional forwarding on-prem; unify logging via Resolver query logs.
+Benefit: Transparent service discovery; no split-brain.
+
+Monitoring, governance, and cost
+Detecting and responding to anomalies
+Question: GuardDuty reports suspected exfiltration. What’s your playbook?
+Answer: Validate via Flow Logs and CloudTrail; isolate affected instances by SG changes or NACL; revoke compromised credentials; rotate keys; enable Network Firewall rules as needed; post-incident remediation and prevention (MFA, least privilege, endpoint policies).
+Outcome: Rapid containment, root cause analysis, improved controls.
+
+Route table misconfiguration detection
+Question: Intermittent connectivity suggests route issues. How do you confirm and fix?
+Answer: Use VPC Reachability Analyzer to simulate paths; check propagation for TGW/VGW; audit route tables with Config rules; correct blackholes/asymmetry; document standard route patterns.
+Tip: Tag routes; enforce IaC to prevent drift.
+
+Visualizing traffic flows
+Question: You need visibility into east-west and egress flows across accounts. What tools help?
+Answer: Combine VPC Flow Logs and TGW Flow Logs, query with Athena, visualize in QuickSight; create dashboards by VPC/AZ/account; alert on thresholds; optionally integrate NetFlow/IPFIX via third-party collectors.
+Benefit: Clear choke points, anomaly detection, capacity planning.
+
+Reducing unexpected data transfer costs
+Question: Bills show high inter-AZ and cross-region transfer. How do you reduce and prevent?
+Answer: Review ALB/NLB cross-zone settings; ensure NAT per AZ with local routing; colocate chatty services in same AZ; cache via CloudFront; minimize cross-region chatter (replication schedules, compress); set budgets/alerts per usage type.
+Outcome: Lower transfer line items; better architecture locality.
+
+Compliance: no public resources
+Question: Audit requires zero public internet exposure for prod. How do you enforce?
+Answer: Block IGW/EIP creation via SCPs; disable public IP auto-assign; enforce private endpoints for AWS services; use Config to detect violations; automated remediation (quarantine SG, notify).
+Governance: Exceptions via change control; regular reviews
+
+Centralized secrets and key rotation
+Question: How do you standardize secret storage and rotation across services?
+Answer: Use Secrets Manager and Parameter Store; enforce rotation lambdas; integrate IAM roles for retrieval; restrict plaintext secrets in code; audit via CloudTrail; implement KMS key policies with least privilege.
+Benefit: Uniform secret hygiene; auditability.
+
+Penetration test access boundaries
+Question: A third-party pen-test team needs scoped access. What’s safe?
+Answer: Issue time-bound roles with MFA and assume-role from federated identity; restrict to test environments via tags and condition keys; log all actions; revoke post-engagement; no IAM users.
+Trade-offs: Coordination needed; strong control and audit trail.
+
+Break-glass procedures
+Question: How do you implement emergency admin access?
+Answer: Create a break-glass role with strict conditions (MFA, limited duration), store credentials outside normal systems, monitor usage, and require approvals. Run periodic drills; ensure logs and alerts on use.
+Outcome: Preparedness without weakening everyday security.
+
+S3 data lake perimeter
+Question: Secure a multi-team data lake in S3 with VPC controls. How?
+Answer: Use Access Points for per-team access, bucket policies with VPC endpoint conditions, KMS CMKs with scoped key policies, Lake Formation for fine-grained table permissions; expose analytics via PrivateLink.
+Benefit: Segmented, auditable access; private-only paths.
+
+Multi-region active-active ingress
+Question: Users worldwide need low-latency access to active-active workloads. What do you deploy?
+Answer: Global Accelerator for anycast IPs and health-based routing to regional ALBs/NLBs; replicate data via Aurora Global or DynamoDB Global Tables; ensure consistent VPC patterns.
+Trade-offs: Consistency model considerations; extra cost for GA.
+
+Bonus: Troubleshooting playbooks
+Packet drops between subnets
+Question: New microservice cannot reach a database. What’s your checklist?
+Answer: Verify SG rules (stateful) allow required ports; check NACLs (stateless both ways); confirm route tables direct traffic correctly; ensure DNS resolves to the intended private IP; inspect OS firewall; use Reachability Analyzer.
+Outcome: Rapid isolation of mis-layer issues.
+
+API throttling and authorization errors
+Question: Workloads hit IAM or S3 throttling/403s. How do you diagnose?
+Answer: Check CloudTrail for denied actions; review policy evaluation (explicit deny, missing permissions); examine service quotas; add retry with backoff; optimize API usage; correct IAM policies; consider resource policies on S3/endpoints.
+Benefit: Stability and correct auth posture.
+
+###############################################################################################################
+
+6.AUTOSCALING
+What is autoscaling group?
+How does auto scaling work?
+What is end point for autoscaling health check?
+How does autoscaling manage traffic flow for ELB?
+If I want to launch multiple type of instance with in same target group what will I need to do?
+Can I use spot and on-demand instance with autoscaling group?
+Can I associate multiple targets group under one autoscaling group?
+Can I associate target groups created in different VPCs?
+
+-->What is an Auto Scaling Group?
+ a)An ASG is a logical grouping of EC2 instances managed together.
+   It defines minimum, maximum, and desired capacity.
+   ASG automatically launches or terminates instances based on scaling policies, health checks, and demand.
+   It ensures elasticity and high availability.
+
+🔹 How does Auto Scaling work?
+a) ASG monitors metrics (CPU, memory via CloudWatch, custom metrics).
+   Based on scaling policies (target tracking, step scaling, scheduled scaling), it adjusts capacity.
+   When demand increases → ASG launches new instances.
+   When demand decreases → ASG terminates instances.
+   Health checks (EC2 + ELB) ensure unhealthy instances are replaced automatically.
+   It keeps workloads right‑sized and resilient.
+
+🔹 What is the endpoint for Auto Scaling health check?
+ a)Two types of health checks:
+   EC2 health check: Default, checks instance status (running, impaired).
+   ELB health check: If ASG is attached to a Load Balancer, it uses the ELB health check endpoint (the target group health check path, e.g., /health on port 80/443).
+    ASG replaces instances failing either EC2 or ELB health checks.
+
+🔹 How does Auto Scaling manage traffic flow for ELB?
+ a)When ASG launches new instances:
+     They are automatically registered with the ELB target group.
+     ELB only routes traffic to healthy instances (based on health check).
+   When ASG terminates instances:
+     They are deregistered from the ELB target group.
+     Traffic is always balanced across healthy, active instances.
+
+🔹 If I want to launch multiple types of instances in the same target group, what do I need to do?
+ a)Use Mixed Instances Policy in ASG.
+   Define multiple instance types (e.g., m5.large, m5.xlarge).
+   Define purchase options (On‑Demand, Spot).
+   ASG distributes capacity across them.
+   One ASG can manage heterogeneous instance fleets.
+
+🔹 Can I use Spot and On‑Demand instances with Auto Scaling Group?
+ a)Yes ✅ via Mixed Instances Policy.
+   You can specify percentages (e.g., 70% On‑Demand, 30% Spot).
+   ASG automatically balances and replaces Spot interruptions with On‑Demand if needed.
+   Cost optimization + resilience.
+
+🔹 Can I associate multiple target groups under one Auto Scaling Group?
+ a)Yes ✅.
+   An ASG can register instances with multiple target groups (e.g., one ALB for web, one NLB for TCP).
+   Useful for microservices or apps needing different load balancers.
+   Instances serve multiple frontends simultaneously.
+
+🔹 Can I associate target groups created in different VPCs?
+ a)No ❌.
+   ASG instances live in a specific VPC/subnets.
+   Target groups must be in the same VPC as the ASG instances.
+   Cross‑VPC load balancing requires VPC peering, Transit Gateway, or PrivateLink, not direct ASG association.
+
+Question:  
+You have an ASG running web servers. How do you design it to survive AZ failures?
+Answer:
+Place ASG across multiple subnets in different AZs.
+Configure ELB target groups to distribute traffic across AZs.
+Ensure NAT Gateways or endpoints exist per AZ for outbound traffic.
+Use health checks (EC2 + ELB) so unhealthy AZ instances are replaced in healthy AZs.
+👉 This design ensures resilience if one AZ goes down.
+
+Question:  
+Your workload needs cost optimization but must stay highly available. How do you mix Spot and On‑Demand in ASG?
+Answer:
+Use Mixed Instances Policy in ASG.
+Define multiple instance types (e.g., m5.large, m5.xlarge).
+Configure allocation strategy:
+capacity-optimized for Spot (reduces interruption risk).
+Percentage split (e.g., 70% On‑Demand, 30% Spot).
+ASG automatically replaces interrupted Spot with On‑Demand if needed.
+👉 Balances cost savings with reliability.
+
+Question:  
+Your app bottleneck is queue length in SQS, not CPU. How do you scale ASG on that?
+Answer:
+Publish SQS ApproximateNumberOfMessages metric to CloudWatch.
+Create a target tracking scaling policy on that metric.
+Example: Maintain queue length ≤ 100 messages.
+ASG adds/removes instances based on queue depth.
+👉 Scaling tied to business metric, not just CPU.
+
+Question:  
+How do you ensure ASG doesn’t terminate instances that are still processing requests?
+Answer:
+Use ELB connection draining / deregistration delay.
+Configure lifecycle hooks (autoscaling:EC2_INSTANCE_TERMINATING).
+Hook triggers Lambda/SQS to notify app → finish work → signal completion.
+ASG waits before terminating instance.
+👉 Prevents dropped requests during scale‑in.
+
+Question:  
+How do you roll out a new app version safely using ASG?
+Answer:
+Create a new Launch Template/Configuration with updated AMI.
+Attach to a new ASG (Green).
+Register Green ASG with same ELB target group.
+Gradually shift traffic using weighted target groups or ELB rules.
+Decommission old ASG (Blue) once stable.
+👉 Zero‑downtime deployments with rollback option.
+
+Question:  
+You have multiple ASGs (frontend, backend). How do you coordinate scaling between them?
+Answer:
+Use CloudWatch composite alarms or Step Functions to trigger scaling across groups.
+Example: If frontend ASG scales out, trigger backend ASG scale out.
+Alternatively, use Application Auto Scaling with custom metrics.
+👉 Keeps tiers balanced, avoids bottlenecks.
+
+Question:  
+How do you design ASG for DR across regions?
+Answer:
+Deploy identical ASG + ELB setup in secondary region.
+Replicate AMIs and Launch Templates.
+Use Route 53 health checks + DNS failover.
+Optionally use Global Accelerator for faster failover.
+👉 Ensures workload survives regional outages.
+
+*Question:  
+Your ASG fails to launch new instances. How do you troubleshoot?
+Answer:
+Check Launch Template/Configuration (AMI, instance type, security groups).
+Verify subnet capacity (IP exhaustion).
+Check EC2 limits (instance quota).
+Review IAM role permissions (EC2 + Auto Scaling service role).
+Inspect CloudWatch Events and Auto Scaling Activity History.
+👉 Systematic debugging ensures scaling reliability.
+
+########################################################################################################
+
+7.ELB
+What is ELB in AWS?
+ELB is a fully managed service that balances traffic across multiple targets in one or more Availability Zones. It improves fault tolerance, scalability, and availability
+
+What are different types of ELB in AWS?
+a)1.Application Load Balancer (ALB) – Layer 7, HTTP/HTTPS, supports host/path routing.
+  2.Network Load Balancer (NLB) – Layer 4, TCP/UDP, ultra‑low latency, static IPs.
+  3.Gateway Load Balancer (GLB) – Designed for third‑party appliances (firewalls, IDS).
+  4.Classic Load Balancer (CLB) – Legacy, supports both Layer 4 and Layer 7 but limited
+
+What is main difference between Application and Network ELB?
+a) ALB: Operates at Layer 7, supports advanced routing (host/path, HTTP headers).
+   NLB: Operates at Layer 4, supports millions of requests per second, static IPs, and TLS 
+
+How do you select between Application and Network ELB to use for your application?
+a)Use ALB if you need HTTP/HTTPS features like host/path routing, WebSockets, or content‑based routing.
+  Use NLB if you need extreme performance, static IPs, or TCP/UDP traffic handling
+
+How do you manage host and path based routing with App ELB?
+a)Configure listener rules on ALB.
+  Example: example.com/api/* → API target group, example.com/images/* → image target group
+
+What rule will you implement if you need to forward all traffic coming form a single application to any specific target group?
+a)Create a default rule in ALB listener that forwards all traffic to a specific target group.
+  Example: /* → forward to AppTargetGroup.
+
+Can I forward traffic based on source IP address?
+a)ALB does not support source IP routing.
+  NLB supports source IP filtering via security groups or custom firewall rules.
+  For IP‑based routing, use AWS WAF or NLB listener rules
+
+What is provisioned ELB?
+a)ELB is fully managed and provisioned automatically by AWS.
+  You don’t manually assign capacity; AWS scales the ELB based on traffic
+
+How many IP address do we get with ELB?
+a)ALB/NLB are provisioned with multiple IPs per AZ for HA.
+  NLB supports static IPs (one per AZ) or Elastic IPs.
+  ALB DNS resolves to multiple IPs that change dynamically.
+
+What happens if ELB goes down?
+a)ELB is a managed, highly available service spread across multiple AZs.
+  AWS guarantees redundancy; if one node fails, traffic is rerouted.
+  Rare outages are mitigated by DNS failover and multi‑AZ design
+
+How many rules can I attach to one ELB?
+a)ALB supports up to 100 listener rules per load balancer
+
+How many conditions can I attach per rule?
+a)Each ALB rule can have up to 5 conditions (host, path, HTTP header, query string, source IP).
+
+Fundamentals
+What happens if ELB DNS name is hard‑coded to IPs?  
+ELB IPs change over time (except NLB static IPs). Hard‑coding breaks routing. Always use DNS name.
+
+Can ELB span multiple regions?  
+No. ELB is regional. For DR, deploy ELBs in each region and use Route 53 or Global Accelerator.
+
+How does ELB achieve HA?  
+ELB nodes are provisioned across multiple AZs. If one fails, DNS resolves to healthy nodes.
+
+2. Routing & Rules
+How do you implement host‑based routing?  
+ALB listener rules: api.example.com → API TG, images.example.com → image TG.
+
+How do you implement path‑based routing?  
+ALB rules: /api/* → API TG, /static/* → static TG.
+
+How do you forward all traffic to one TG?  
+Configure default listener rule to forward all unmatched traffic.
+
+Can you route based on source IP?  
+ALB cannot. NLB can filter via SGs/NACLs. For IP‑based routing, use WAF or NLB.
+
+How many rules per listener?  
+Up to 100 rules per listener in ALB.
+
+How many conditions per rule?  
+Up to 5 conditions per rule.
+
+3. Scaling & Performance
+How does ELB handle traffic spikes?  
+AWS auto‑scales ELB nodes. For predictable spikes, request pre‑warming.
+
+What is provisioned ELB?  
+ELB capacity is provisioned automatically by AWS. You don’t size servers.
+
+How many IPs does ELB have?  
+ALB resolves to multiple IPs per AZ. NLB supports static IPs or Elastic IPs.
+
+Can ELB handle millions of requests?  
+Yes. NLB is designed for millions of requests per second with ultra‑low latency.
+
+4. Security
+How do you enable HTTPS?  
+Attach ACM certificate to ALB/NLB listener. ELB terminates TLS.
+
+How do you enforce TLS 1.2 only?  
+Configure HTTPS listener security policy.
+
+Can ELB integrate with WAF?  
+Yes. ALB integrates with AWS WAF for IP blocking, rate limiting, etc.
+
+How do you restrict access to ELB?  
+Use SGs, listener rules, or WAF.
+
+5. Monitoring & Troubleshooting
+How do you monitor ELB health?  
+CloudWatch metrics: HealthyHostCount, TargetResponseTime.
+
+What if targets show unhealthy?  
+Check health check path, port, SG rules, app readiness.
+
+How do you debug ELB errors?  
+Enable access logs. Analyze 4xx/5xx codes.
+
+How do you trace user requests?  
+Use ALB access logs + X‑Forwarded‑For headers.
+
+6. Integration with ASG
+How does ELB work with ASG?  
+ASG registers instances with ELB TG. ELB routes only to healthy ones.
+
+How do you ensure ASG doesn’t terminate busy instances?  
+Use ELB deregistration delay + lifecycle hooks.
+
+How do you roll out new app versions safely?  
+Use ASG Instance Refresh with ELB health checks. Or Blue/Green deployment.
+
+How do you design ASG for AZ failures?  
+Spread ASG across AZs. ELB balances traffic automatically.
+
+How do you design ASG for DR across regions?  
+Deploy ASGs in multiple regions. Use Route 53 failover.
+
+7. Advanced Features
+Can ALB support WebSockets?  
+Yes. ALB supports WebSockets and HTTP/2.
+
+Can NLB support UDP?  
+Yes. NLB supports TCP and UDP.
+
+How do you enable sticky sessions?  
+ALB supports cookie‑based stickiness. CLB supports session stickiness.
+
+What is cross‑zone load balancing?  
+ALB always enabled. NLB optional. Balances traffic evenly across AZs.
+
+Can ALB do gRPC?  
+Yes. ALB supports gRPC.
+
+8. Limits & Quotas
+Max listeners per ALB? → 50 listeners.
+
+Max target groups per ALB? → 100 TGs.
+
+Max targets per TG? → 1000 targets.
+
+Max rules per listener? → 100 rules.
+
+Max conditions per rule? → 5 conditions.
+
+9. Real‑World Scenarios
+Multi‑tenant app routing?  
+Host‑based rules: tenant1.example.com  → TG1, tenant2.example.com  → TG2.
+
+API vs static content separation?  
+Path‑based rules: /api/* → API TG, /static/* → static TG.
+
+Hybrid TCP + HTTP app?  
+Use NLB for TCP, ALB for HTTP. Both target same ASG.
+
+DR strategy with ELB?  
+Multi‑region ELBs + Route 53 failover.
+
+Cost optimization with ELB?  
+Use NLB for high throughput, ALB only where advanced routing is needed.
+
+10. Deep Dives
+Explain ELB scaling during traffic spikes → AWS auto‑scales nodes. Pre‑warm for predictable events.
+
+How does ELB integrate with ECS/EKS? → ALB TGs register container tasks/pods. Scaling tied to service demand.
+
+How to migrate from CLB to ALB? → Create ALB, replicate listeners, attach TGs, update DNS.
+
+How to secure ELB logs? → Store in S3 with encryption + IAM policies.
+
+How to enforce zero downtime deployments? → Use ASG Instance Refresh + ELB health checks.
+
+###############################################################################################################
+8.CLOUDWATCH
+-->How to you monitor services with Cloud Watch?
+a) Native metrics: Most AWS services publish metrics automatically to CloudWatch (e.g., EC2 CPU, ALB request counts, RDS I/O).
+   Logs and insights: Capture service logs (e.g., Lambda logs in CloudWatch Logs), then query with Logs Insights for fast troubleshooting.
+   Dashboards: Build visual boards that combine metrics, logs widgets, and alarms for operational visibility.
+   Application monitoring: Use CloudWatch Synthetics (synthetic canaries), RUM (real user monitoring for web), and integrate with AWS X-Ray for distributed tracing.
+
+-->What is default metric of Cloud watch?
+a) Service-published metrics: Many AWS services publish a default set of metrics without any setup (e.g., ALB RequestCount, NLB ActiveFlowCount, S3 4xx/5xx via Storage Lens          or server access logs to metrics, DynamoDB ConsumedReadCapacityUnits).
+   EC2 default (basic monitoring):
+   Frequency: 5-minute resolution by default (1-minute with Detailed Monitoring).
+    Examples: CPUUtilization, NetworkIn/Out, DiskReadOps/WriteOps, StatusCheckFailed, StatusCheckFailed_Instance, StatusCheckFailed_System.
+   Not included by default: OS-level metrics like memory utilization, disk space usage, and per-process stats — these require the CloudWatch agent or custom metrics.
+
+-->Can I monitor applications running on EC2 instance?
+a) Install the CloudWatch agent:
+    Metrics: Collect memory, disk usage, filesystem, process counts, swap, and any StatsD/collectd metrics.
+    Logs: Ship app logs (e.g., NGINX, application logs) to CloudWatch Logs with structured parsing.
+   Use custom metrics:
+    PutMetricData API: Publish app-specific KPIs (e.g., queue length, request latency, error rate).
+    Dimensions: Add identifiers (service, environment, version) for granular filtering.
+   Correlate with tracing:
+    X-Ray integration: Trace requests across services; link trace IDs with log lines for end-to-end visibility.
+   Health endpoints:
+    Synthetics: Canaries hit /health or business-critical paths to validate functionality and alert on failures.
+
+-->How can I set alarms with CloudWatch?
+a) Choose a metric:
+     Scope: Namespace, metric name, dimensions (e.g., AutoScalingGroupName).
+     Resolution: Standard (5-min) or high-resolution (1-sec) when available.
+   Define conditions:
+     Threshold type: Static, percentile, or anomaly detection (ML-based).
+     Operator and periods: Greater/Less/Equal; evaluation periods and datapoints to alarm.
+     Missing data: Treat as ignore/missing/breaching as appropriate.
+   Attach actions:
+     Notifications: SNS topics for email/SMS/ChatOps.
+     Automation: Auto Scaling policies, EC2 recovery actions, Systems Manager runbooks via EventBridge rules.
+     Composite alarms: Combine multiple alarms to reduce noise and alert only when a set of conditions are met.
+   Test and tune:
+     Backtesting: Use metric graph to validate threshold choice.
+     Alarm history: Review state changes to refine sensitivity and avoid flapping.
+
+-->Can I monitor resource by CloudWatch in multiple regions?
+a) Regional model:
+     Metrics, logs, and alarms are regional. Each region maintains its own telemetry and alarm state.
+   Cross-region visibility:
+     Dashboards: Add widgets from different regions to a single dashboard for a unified view.
+     Synthetics: Run canaries in multiple regions to validate global reachability and performance.
+     Cross-account/region observability: Use CloudWatch cross-account observability and IAM roles to view metrics/logs from multiple accounts and regions in one console.
+     Metrics stream: Stream metrics from multiple regions/accounts into a central account or data lake (Kinesis Data Firehose) for analytics.
+   Alarms and notifications:
+     Regional alarms: Create per-region alarms; fan-in notifications via SNS/EventBridge to a central channel.
+     Global runbooks: Standardize alarm naming and actions across regions to simplify operations.
+
+1)Your EC2 instances show sudden CPU spikes at random times. How would you use CloudWatch to detect and troubleshoot this?
+a) Enable Detailed Monitoring (1‑minute granularity).
+  Create a CloudWatch Alarm on CPUUtilization > 80% for 3 datapoints.
+  Use CloudWatch Logs Agent to stream application logs.
+  Correlate CPU spikes with log events using CloudWatch Logs Insights queries.
+  If needed, integrate with AWS X-Ray to trace slow requests.
+  👉 This shows ability to combine metrics + logs + tracing.
+
+2) You run workloads in multiple regions. How do you monitor resources centrally with CloudWatch?
+a) CloudWatch metrics are regional, but you can:
+  Use CloudWatch Dashboards to pull widgets from multiple regions.
+  Enable Cross‑Account/Region Observability to view metrics/logs in one account.
+  Stream metrics via CloudWatch Metric Streams into a central account or data lake.
+  👉 Demonstrates awareness of CloudWatch’s regional isolation and advanced aggregation.
+
+3)Your ALB shows increased latency. How do you trace user requests end‑to‑end with CloudWatch?
+a) Enable ALB access logs → push to S3.
+  Use CloudWatch Logs Insights to query latency patterns.
+  Correlate with TargetResponseTime metric in CloudWatch.
+  Enable AWS X-Ray to trace requests across ALB → ECS/EKS → downstream services.
+  👉 Shows ability to combine ELB metrics, logs, and distributed tracing.
+
+4)How would you use CloudWatch to trigger Auto Scaling when traffic increases?
+a) Create a CloudWatch Alarm on CPUUtilization > 70%.
+  Attach the alarm to an Auto Scaling policy.
+  When alarm breaches, Auto Scaling adds instances.
+  Use Composite Alarms to avoid false positives (e.g., CPU + NetworkIn).
+  👉 Shows integration of CloudWatch with Auto Scaling.
+
+5)Your app has a business KPI (e.g., orders processed per minute). How do you monitor this in CloudWatch?
+a) Use the PutMetricData API or CloudWatch Agent to publish custom metrics.
+  Namespace: Business/Orders.
+  Dimension: Service=Checkout.
+  Create alarms on OrdersProcessed < threshold.
+  Visualize in CloudWatch Dashboards.
+  👉 Shows maturity in monitoring beyond infra metrics.
+
+6)Your ALB target group shows unhealthy targets. How do you debug with CloudWatch?
+a)C heck UnHealthyHostCount metric.
+  Review HTTPCode_Target_5XX_Count for backend errors.
+  Enable CloudWatch Logs for app logs.
+  Correlate health check failures with app logs using Logs Insights. 
+  👉 Shows ability to connect ELB health checks with CloudWatch monitoring.
+
+7) How can CloudWatch help reduce monitoring costs?
+a) Use Metric Streams to export only required metrics.
+  Use High‑resolution metrics selectively (1‑sec granularity only where needed).
+  Aggregate logs with CloudWatch Logs Insights instead of storing raw logs forever.
+  Use Retention policies to expire old logs.
+  👉 Shows awareness of balancing observability vs cost
+
+8)Your microservices on EKS are showing intermittent latency spikes. How would you use CloudWatch to trace and isolate the issue?
+a)Enable CloudWatch Container Insights for EKS.
+  Collect pod‑level metrics (CPU, memory, network).
+  Use CloudWatch Logs Insights to query application logs.
+  Integrate with AWS X‑Ray to trace requests across services.
+  Correlate latency spikes with pod restarts, network throttling, or downstream dependency failures.
+  👉 Shows ability to combine metrics, logs, and tracing in a containerized environment.
+
+9)Your traffic pattern is highly variable. Static thresholds cause false alarms. How do you improve monitoring?
+a) Use CloudWatch Anomaly Detection on metrics like RequestCount or CPUUtilization.
+  ML‑based models learn normal patterns and detect deviations.
+  Replace static alarms with anomaly detection alarms.
+  Combine with Composite Alarms to reduce noise.
+  👉 Demonstrates advanced use of CloudWatch ML features.
+
+10)You manage workloads across multiple AWS accounts. How do you centralize monitoring?
+a) Enable CloudWatch cross‑account observability.
+   Share metrics/logs from member accounts into a monitoring account.
+   Build central dashboards pulling data from all accounts.
+   Stream metrics via CloudWatch Metric Streams into a data lake for analytics.
+   👉 Shows maturity in multi‑account governance.
+
+11): Your Auto Scaling group didn’t scale out even though CPU was high. How do you debug with CloudWatch?
+a) Check CloudWatch Alarm history → did the alarm trigger?
+  Verify metric granularity (Detailed Monitoring enabled?).
+  Review evaluation periods and datapoints to alarm.
+  Check Auto Scaling policy actions in EventBridge.
+  Use CloudWatch dashboards to visualize CPU vs scaling events.
+  👉 Shows ability to trace alarm → scaling policy → execution chain.
+
+12)Your SLA requires monitoring “orders processed per minute.” How do you implement this in CloudWatch?
+a) Use PutMetricData API or CloudWatch Agent to publish custom metric OrdersProcessed.
+  Namespace: Business/Orders.
+  Dimension: Service=Checkout.
+  Create alarms if OrdersProcessed < threshold.
+  Visualize in dashboards alongside infra metrics.
+  👉 Shows ability to extend CloudWatch beyond infra into business KPIs.
+
+13)You want to trigger an alarm when a specific error string appears in logs. How do you do this?
+A: Stream logs to CloudWatch Logs.
+  Create a metric filter on the error string (e.g., “OutOfMemory”).
+  Metric filter publishes a custom metric.
+  Create a CloudWatch Alarm on that metric.
+  👉 Shows ability to convert logs into actionable metrics.
+
+14)Your app runs in two regions for DR. How do you monitor failover readiness with CloudWatch?
+a) Create CloudWatch Dashboards pulling metrics from both regions.
+  Use Synthetics canaries to test endpoints in both regions.
+  Set alarms on latency/availability in primary region.
+  Trigger Route 53 failover routing via EventBridge when alarm breaches.
+   👉 Shows integration of CloudWatch with DR/failover automation.
+
+#########################################################################################################3
+9.CLOUDFORMATION
+Q)What is cloud formation?
+a)Definition: CloudFormation is an Infrastructure as Code (IaC) service that allows you to define AWS resources (EC2, VPC, RDS, IAM, etc.) in a template file (JSON/YAML).
+  Concepts:
+  Template: Blueprint describing resources.
+  Stack: Actual deployed resources created from the template.
+  Benefits: Consistency, automation, version control, and reduced manual errors.
+
+
+-->How do you provision Infra with CloudFormation?
+a)1.Define resources (e.g., EC2, S3, VPC) in YAML/JSON.
+	Resources:
+ 			 MyEC2Instance:
+    				Type: AWS::EC2::Instance
+    				Properties:
+      					InstanceType: t2.micro
+	     	 ImageId: ami-123456
+  2.Deploy a Stack:
+    Upload the template via AWS Console, CLI, or CI/CD pipeline.
+    CloudFormation makes API calls to provision resources.
+
+  3.Manage Lifecycle:
+    Update stacks for changes.
+    Delete stacks to remove resources automatically.
+   👉 This ensures repeatable, automated provisioning
+
+
+-->Can we provision replica of existing environment with CloudFormation?
+a)Yes.
+  CloudFormation templates are reusable. You can:
+  Deploy the same template in another region/account.
+  Parameterize values (e.g., instance size, subnet IDs) for flexibility.
+  Use StackSets to deploy identical stacks across multiple accounts/regions.
+ 👉 This makes CloudFormation ideal for replicating environments (e.g., dev, test, prod)
+
+-->What are the limitation of CloudFormation?
+a)While powerful, CloudFormation has some constraints:
+  Service Coverage: Not all AWS services/features are supported immediately. New services may lag in CloudFormation support.
+  Complexity: Large templates can be hard to manage and debug. Nested stacks help, but complexity grows.
+  Update Behavior: Stack updates can fail if resources are in use or incompatible with changes. Rollbacks may be slow.
+  State Management: CloudFormation maintains stack state. Manual changes outside CloudFormation can cause drift (resources differ from template).
+  Performance: Large stacks with many resources can take time to create/update.
+  Learning Curve: Requires knowledge of YAML/JSON syntax and AWS resource properties.
+
+1. Stack Update Failure
+Q: Your stack update failed while changing an EC2 instance type. How do you debug?
+A: Check Events tab for error, validate instance type availability in AZ, use Change Sets to preview changes, and rollback triggers to avoid partial updates.
+
+2. Replicating Environments
+Q: How do you replicate production infra into staging?
+A: Parameterize templates, use StackSets for multi‑account/region deployment, store templates in Git/S3, and tag environments.
+
+3. Drift Detection
+Q: How do you detect manual changes outside CloudFormation?
+A: Run Detect Drift on stack, compare template vs actual resources, fix drift by updating template or reverting manual changes.
+
+4. Nested Stacks
+Q: How do you manage large architectures (VPC, ALB, RDS, EC2)?
+A: Break into nested stacks (network, compute, database, app). Parent stack orchestrates child stacks for modularity.
+
+5. Rollback on Failure
+Q: One resource failed but others succeeded. How do you ensure consistency?
+A: CloudFormation auto‑rolls back. Use Rollback Triggers tied to CloudWatch alarms. If rollback disabled, manually clean orphaned resources.
+
+6. Cross‑Region DR
+Q: How do you deploy identical infra in multiple regions?
+A: Use StackSets with region targets, parameterize AMI IDs, automate via CodePipeline.
+
+7. Compliance Guardrails
+Q: How do you enforce compliance in templates?
+A: Use CloudFormation Guard to validate templates (e.g., enforce S3 encryption). Combine with IAM policies restricting stack actions.
+
+8. Unsupported Resources
+Q: How do you provision resources not supported by CloudFormation?
+A: Use Custom Resources backed by Lambda to call APIs and return success/failure.
+
+9. Change Sets
+Q: How do you safely preview stack changes?
+A: Create a Change Set before execution, review resource modifications, then apply.
+
+10. StackSets Governance
+Q: How do you manage infra across 50 accounts?
+A: Use StackSets with delegated admin, enforce org‑wide templates, and audit compliance.
+
+11. Parameter Store Integration
+Q: How do you inject secrets/config into templates?
+A: Reference SSM Parameter Store or Secrets Manager in template parameters.
+
+12. Conditional Resources
+Q: How do you deploy resources only in certain environments?
+A: Use Conditions in templates (e.g., deploy RDS only if Env=Prod).
+
+13. Stack Drift in Multi‑Region
+Q: How do you detect drift across regions?
+A: Run drift detection per region, aggregate results via StackSets.
+
+14. IAM Role Misconfig
+Q: Stack creation failed due to IAM errors. How do you fix?
+A: Check execution role permissions, ensure CloudFormation has rights to create resources.
+
+15. Resource Replacement
+Q: Updating a property forces resource replacement. How do you handle?
+A: Use DeletionPolicy=Retain for critical resources, migrate data before replacement.
+
+16. Stack Policy
+Q: How do you protect critical resources from accidental updates?
+A: Apply Stack Policies to deny updates on sensitive resources (e.g., DB).
+
+17. Outputs & Exports
+Q: How do you share values across stacks?
+A: Use Outputs with Export and reference via Fn::ImportValue.
+
+18. Template Validation
+Q: How do you validate templates before deployment?
+A: Use cfn-lint, CloudFormation Guard, and aws cloudformation validate-template.
+
+19. Blue/Green Deployment
+Q: How do you achieve safe app upgrades?
+A: Deploy new stack (green), test, then switch traffic via Route 53/ALB. Delete old stack after validation.
+
+20. Stack Deletion Protection
+Q: How do you prevent accidental stack deletion?
+A: Enable termination protection on stacks.
+
+21. Resource Dependencies
+Q: How do you ensure resources are created in order?
+A: Use DependsOn attribute or implicit references.
+
+22. Large Template Management
+Q: How do you manage 1000+ lines templates?
+A: Use nested stacks, modular design, and store in Git with CI/CD.
+
+23. Hybrid Infra
+Q: How do you provision non‑AWS resources?
+A: Use Custom Resources or Terraform integration alongside CloudFormation.
+
+24. Stack Drift with Manual Scaling
+Q: Auto Scaling group size changed manually. How do you fix?
+A: Detect drift, update template desired capacity, or revert manual change.
+
+25. CI/CD Integration
+Q: How do you integrate CloudFormation with pipelines?
+A: Use CodePipeline + CloudFormation actions for automated deployments with approvals.
+
+##################################################################################################
+10.CLOUDTRAIL
+-->What is use of CloudTrail?
+a) CloudTrail records all API calls and actions made in your AWS account.
+   It captures who did what, when, and from where (user, role, service, IP).
+   Use cases:
+    Security auditing (who changed IAM policies).
+    Operational troubleshooting (why an EC2 was terminated).
+    Compliance (prove resource changes were authorized).
+   👉 Think of it as the audit log for AWS.
+
+-->Where can I check activities performed by IAM users?
+a) Activities are logged in CloudTrail event history.
+   You can check via:
+   AWS Console → CloudTrail → Event history.
+
+-->How to track activities of IAM admins?
+a) Same method as above, but filter by IAM role or user name of the admin.
+
+-->How can I check that if an EC2 instance is created, who created it?
+a) CloudTrail logs the event source (ec2.amazonaws.com) and the user/role that made the call.
+   Example:
+   Event: RunInstances.
+   User: radha@example.com or AdminRole.
+   In the CloudTrail console, search for RunInstances events.
+  👉 This tells you exactly who launched the EC2 instance.
+
+-->Can I monitor activity of IAM user of single region or multiple regions?
+a) CloudTrail can be configured in single region or multi‑region mode:
+   Single region trail → captures events only in that region.
+   Multi‑region trail → captures events across all regions.
+  👉 Best practice: enable multi‑region trails so you don’t miss activity in regions you don’t normally use.
+
+-->Where logs are stored for CloudTrail?
+a) CloudTrail delivers logs to an S3 bucket you specify.
+   Optionally, you can send logs to CloudWatch Logs for real‑time monitoring.
+   Example:
+   S3 path: s3://my-cloudtrail-logs/AWSLogs/<account-id>/CloudTrail/<region>/<year>/<month>/<day>/  
+   👉 Logs are immutable audit records stored securely in S3.
+
+Q: How do you confirm if CloudTrail is enabled across all regions?
+A: Use the CloudTrail console or CLI describe-trails with --include-shadow-trails. Best practice: enable a multi‑region trail.
+
+Q: What happens if CloudTrail is disabled in one region?
+A: Events in that region won’t be logged, creating a blind spot for auditing.
+
+Q: How do you detect if someone tried to disable CloudTrail?
+A: Search CloudTrail for StopLogging or DeleteTrail events. Set CloudWatch alarms for these.
+
+IAM & Security
+Q: How do you track IAM policy changes?
+A: Look for PutUserPolicy, AttachRolePolicy, or UpdateAssumeRolePolicy events in CloudTrail.
+
+Q: How do you detect unauthorized IAM user creation?
+A: Search for CreateUser events and verify against approved change requests.
+
+Q: How do you monitor IAM admin activity?
+A: Filter CloudTrail logs by Username=AdminRole and set alerts for sensitive actions like iam:DeleteRole.
+
+Q: How do you detect if MFA was disabled for a user?
+A: Look for DeactivateMFADevice events in CloudTrail.
+
+Q: How do you confirm who assumed a role?
+A: Check AssumeRole events — CloudTrail records the caller identity and role ARN.
+
+EC2 & Compute
+Q: How do you check who launched an EC2 instance?
+A: Search for RunInstances events — CloudTrail shows the IAM principal.
+
+Q: How do you detect unauthorized termination of EC2?
+A: Look for TerminateInstances events and cross‑check with approved change logs.
+
+Q: How do you confirm if a security group was modified?
+A: Search for AuthorizeSecurityGroupIngress or RevokeSecurityGroupEgress events.
+
+Q: How do you detect if an AMI was shared externally?
+A: Look for ModifyImageAttribute events with external account IDs.
+
+S3 & Storage
+Q: How do you detect public bucket creation?
+A: Search for PutBucketAcl or PutBucketPolicy events with AllUsers or AuthenticatedUsers.
+
+Q: How do you confirm who deleted an S3 object?
+A: Look for DeleteObject events in CloudTrail.
+
+Q: How do you detect if versioning was disabled on a bucket?
+A: Search for PutBucketVersioning events with Status=Suspended.
+
+Q: How do you track cross‑account S3 access?
+A: Use CloudTrail logs with eventSource=s3.amazonaws.com and check principalId.
+
+RDS & Databases
+Q: How do you detect who modified an RDS parameter group?
+A: Search for ModifyDBParameterGroup events.
+
+Q: How do you confirm who deleted an RDS instance?
+A: Look for DeleteDBInstance events in CloudTrail.
+
+Q: How do you detect if RDS encryption was disabled?
+A: Search for ModifyDBInstance events with StorageEncrypted=false.
+
+Networking
+Q: How do you detect unauthorized VPC peering creation?
+A: Look for CreateVpcPeeringConnection events.
+
+Q: How do you confirm who modified a route table?
+A: Search for ReplaceRoute or DeleteRoute events.
+
+Q: How do you detect if a NAT Gateway was deleted?
+A: Look for DeleteNatGateway events.
+
+CloudTrail Operations
+Q: How do you detect CloudTrail log file integrity violations?
+A: Enable log file validation — CloudTrail generates digest files to detect tampering.
+
+Q: How do you confirm CloudTrail logs are delivered to S3?
+A: Check DeliveryErrors in CloudTrail console or verify S3 bucket objects.
+
+Q: How do you detect if CloudTrail logging stopped?
+A: Search for StopLogging events and set CloudWatch alarms.
+
+Q: How do you confirm CloudTrail logs are encrypted?
+A: Verify S3 bucket encryption and CloudTrail KMS key settings.
+
+Multi‑Region & Compliance
+Q: Can CloudTrail monitor a single region only?
+A: Yes, but best practice is multi‑region trails to avoid blind spots.
+
+Q: How do you detect drift in CloudTrail configuration across regions?
+A: Use AWS Config rules to check if all regions have CloudTrail enabled.
+
+Q: How do you centralize CloudTrail logs across 50 accounts?
+A: Use AWS Organizations with a centralized logging account and organization trails.
+
+Q: How do you integrate CloudTrail with SIEM tools?
+A: Stream logs from S3/CloudWatch to external SIEM (Splunk, ELK) for advanced analytics.
+
+############################################################################################################
+11.CLOUDFRONT
+
+CloudFront is a fast, secure, and globally distributed CDN managed by AWS.
+It delivers static content (HTML, CSS, JS, images) and dynamic content (APIs, video streams, personalized apps).
+Requests are routed to the nearest edge location to minimize latency.
+
+-->What are 2 main components of CloudFront?
+a) Two main components:
+   Origin → The source of content (e.g., S3 bucket, EC2, or on‑prem server).
+   Distribution → The CloudFront configuration that defines how content is cached, delivered, and secured.
+   
+-->What is Origin in CloudFront?
+a) Origin in CloudFront:
+    The backend source where CloudFront fetches content. Examples: S3 bucket for static files, Application Load Balancer for dynamic apps, or custom HTTP server.
+
+-->What is the use of distribution setting?
+a) A distribution defines caching behaviors, protocols, SSL settings, WAF integration, and geographic restrictions. It’s the “control plane” for how CloudFront delivers content globally.
+
+-->What headers does cloud front cache by default?
+a)Headers CloudFront caches by default:
+By default, CloudFront caches based only on the URL path and query string. It does not cache based on headers unless explicitly configured. You can customize caching policies to include headers like Accept-Language or User-Agentia.
+  👉 Today, web distributions are the standard.
+
+-->How to implement ssl certificate with CloudFront?
+a) Use AWS Certificate Manager (ACM) to provision a free SSL/TLS certificate.
+   Attach the certificate to your CloudFront distribution.
+   Configure HTTPS-only viewer protocol policy.
+    👉 Ensures secure delivery of content.
+
+-->How can I generate private url with help of CloudFront?
+a) Use Signed URLs or Signed Cookies in CloudFront.
+   These restrict access to content for authorized users only.
+   Example: Generate a signed URL valid for 10 minutes to deliver premium video securely.
+
+-->How do I user WAF and Shield with CloudFront?
+a) AWS WAF integrates with CloudFront to block malicious requests (SQL injection, XSS).
+   AWS Shield Standard/Advanced protects against DDoS attacks.
+   👉 Together, they harden CloudFront against threats.
+
+-->What are the protocol does CloudFrom Support?
+a) HTTP/1.1
+   HTTP/2
+   HTTP/3 (QUIC)
+   HTTPS (TLS)  
+    👉 Ensures modern, secure, and fast delivery.
+
+-->What type of distribution does CloudFront Support?
+a)Web distribution → For websites, APIs, dynamic/static content.
+  RTMP distribution (deprecated) → For streaming media.
+  👉 Today, web distributions are the standard.
+
+-->How can I clear cache of an object in CloudFront?
+a) Use Invalidations in CloudFront.
+
+-->Can I terminate HTTP to HTTPS using CloudFront?
+a)Configure Viewer Protocol Policy = Redirect HTTP to HTTPS in the distribution.
+  CloudFront automatically redirects insecure requests to HTTPS.
+  👉 Ensures all traffic is encrypted.
+
+Q: Your CloudFront distribution is serving stale content after a backend update. How do you fix it?
+A: Use invalidations (create-invalidation) to clear cache for specific objects, or configure cache-control headers at the origin to control TTL. For frequent updates, use origin cache control instead of manual invalidations.
+
+Q: How do you handle dynamic content caching differently from static content?
+A: Create cache behaviors:
+
+Static assets → long TTLs.
+
+Dynamic APIs → short TTLs or no-cache.
+👉 Prevents stale dynamic responses while optimizing static delivery.
+
+Q: How do you reduce latency for global users?
+A: Enable Origin Shield (centralized caching layer) and use geo‑based routing with Route 53 latency policies.
+
+Security
+Q: How do you restrict CloudFront access to only your application?
+A: Use Origin Access Control (OAC) or Origin Access Identity (OAI) for S3, and configure custom headers for ALB/EC2 origins.
+
+Q: How do you block malicious traffic at CloudFront?
+A: Integrate AWS WAF with CloudFront to block SQL injection, XSS, or bot traffic. Use Shield Advanced for DDoS protection.
+
+Q: How do you enforce HTTPS for all viewers?
+A: Set Viewer Protocol Policy = Redirect HTTP to HTTPS. Attach ACM SSL certificate to the distribution.
+
+Q: How do you protect signed content (like premium videos)?
+A: Use Signed URLs or Signed Cookies with expiration times and IP restrictions.
+
+Troubleshooting
+Q: Users in Europe report slow content delivery. How do you troubleshoot?
+A: Check CloudFront edge location mapping (via logs), confirm caching behavior, and enable Origin Shield. If origin is far, consider regional edge caches.
+
+Q: CloudFront is returning 502 errors. What’s your approach?
+A: Check origin health (ALB/EC2/S3), verify SSL settings, and confirm origin response timeout. Adjust origin failover if needed.
+
+Q: How do you debug cache misses?
+A: Enable CloudFront standard logs or real‑time logs. Look at x-cache header (Hit from CloudFront vs Miss from CloudFront).
+
+Architecture & Integration
+Q: How do you design CloudFront for multi‑region active‑active apps?
+A: Use multiple origins with Route 53 latency routing. Configure CloudFront behaviors to route traffic based on path or geo.
+
+Q: How do you integrate CloudFront with API Gateway?
+A: Set API Gateway as origin, configure caching behavior for API paths, and enforce WAF rules for API security.
+
+Q: How do you handle large file downloads?
+A: Enable range requests in CloudFront, configure multipart download support, and increase cache TTL for large objects.
+
+Logging & Compliance
+Q: How do you monitor CloudFront activity in real time?
+A: Use CloudFront real‑time logs streamed to Kinesis Data Streams → Lambda → SIEM. For compliance, store logs in S3.
+
+Q: How do you detect unauthorized distribution changes?
+A: Use CloudTrail to monitor UpdateDistribution events. Set CloudWatch alarms for changes.
+
+Q: How do you enforce compliance across multiple accounts?
+A: Use AWS Organizations SCPs to restrict distribution creation, and Config rules to check SSL/WAF enabled.
+
+Optimization
+Q: How do you minimize costs with CloudFront?
+A: Use cache hit ratio optimization (longer TTLs, Origin Shield), compress objects with Gzip/Brotli, and avoid unnecessary invalidations.
+
+Q: How do you handle personalized content with CloudFront?
+A: Use Lambda@Edge or CloudFront Functions to modify requests/responses at the edge without breaking cache efficiency.
+
+Q: How do you secure APIs behind CloudFront?
+A: Use signed headers, WAF rules, and rate limiting via Lambda@Edge.
+
+############################################################################################
+
+12.LAMBDA
+-->What is Lambda?
+a) AWS Lambda is a serverless compute service that runs code without provisioning or managing servers.
+   You upload code (Python, Node.js, Java, etc.), define triggers (S3, DynamoDB, API Gateway, CloudWatch), and Lambda executes automatically. 
+   👉 Pay only for execution time, not idle servers.
+
+-->How do you use lambda in your current project?
+a) Example (aligned with your infra background):
+    Automation runbooks: Lambda scripts triggered by CloudWatch alarms to remediate issues (e.g., restart EC2, detach unhealthy ENIs).
+    CloudFormation custom resources: Lambda functions used to extend stack behavior (e.g., validate configs, generate dynamic values).
+    Log processing: Lambda consumes CloudWatch Logs or Kinesis streams, parses anomalies, and pushes alerts.
+    👉 Lambda acts as glue between AWS services, automating operational tasks.
+-->How can you schedule a task using lambda?
+a) Use Amazon EventBridge (CloudWatch Events) to schedule Lambda execution.
+
+-->How will you write a lambda function to stop and start EC2 instance?
+a) Trigger via EventBridge schedule (e.g., stop at night, start in morning).
+👉 Saves cost by shutting down non‑prod EC2 outside business hours.
+
+-->Can we get notification with Lambda if an object is missed in S3 bucket?
+a) Yes, but indirectly:
+   Use S3 event notifications (trigger Lambda when object is created).
+   Lambda checks if expected object is missing (e.g., daily report not uploaded).
+   If missing, Lambda sends SNS notification or email via SES.
+   👉 This builds a monitoring workflow for data pipelines.
+
+-->How can lambda help in cost optimisation?
+a) Auto‑stop/start EC2 → reduce idle costs.
+   On‑demand scaling → run code only when triggered, no servers running 24/7.
+   Data lifecycle automation → move S3 objects to Glacier automatically.
+   Log filtering → process only relevant logs, reducing storage/analysis costs.
+   👉 Lambda ensures you pay only for execution time, not idle infrastructure.
+
+-->What are the use-cases where you have used lambda?
+a) Operational automation: Restart EC2, rotate secrets, clean up unused resources.
+   Security: Detect IAM policy changes via CloudTrail and alert.
+   Data pipelines: Process S3 uploads, transform data, push to DynamoDB/Redshift.
+   Monitoring: Trigger alerts when anomalies detected in CloudWatch logs.
+   Custom CloudFormation resources: Extend stack behavior with Lambda logic.
+   👉 Lambda is versatile — it’s the “Swiss army knife” of AWS automation.
+
+###################################################################################################
+15.RDS
+What is RDS?
+How many DB engine does AWS support?
+What are the conditions to enable/create read replica of MYsql DB?
+Can I create read replica of a read replica?
+How can I restore Data from Automated Created Snapshot?
+What type of rules can we have with RDS?
+How do you secure RDS?
+What are options group?
+16.ROUTE53
+What is Route53?
+How do you host your domain with Route53?
+What type of records are supported by Route53?
+How many type of zone can we host in Route53?
+Can I associate multiple VPCs with single hosted zone?
+Can I forward traffic to Internal ELB form Public hosted zone?
+Can I use CloudFront as an A record with Route53?
+
+#############################################################################
+-->What are the new options in EC2?
+a)M7i, C7i, R7i instances: 7th‑gen Intel Sapphire Rapids processors, offering ~15% better performance.
+  Graviton3 instances: ARM‑based, up to 40% better price/performance than Intel.
+  I4i storage optimized: Up to 30TB NVMe SSD for high‑IO workloads.
+  P5 GPU instances: NVIDIA H100 GPUs for ML/AI training.
+  Trn1 Trainium: AWS‑designed chips for deep learning training.
+  EC2 Capacity Blocks: Reserve GPU capacity for ML training. 
+   👉 These options target HPC, ML/AI, big data, and cost‑optimized workloads.
+
+-->What is the Placement Group?
+a)Placement Group is a logical grouping of EC2 instances to influence placement strategy.
+  Types:
+   Cluster → Instances in a single AZ, low‑latency networking (HPC).
+   Spread → Instances spread across hardware, reduces correlated failures.
+   Partition → Instances divided into partitions, useful for big data clusters.
+  👉 Helps optimize performance or resilience depending on workload.
+
+-->What is the cost-saving plan?
+a)Savings Plans are flexible pricing models offering up to 72% savings vs On‑Demand.
+  Types:
+   Compute Savings Plan → Applies to any instance family, region, OS.
+   EC2 Instance Savings Plan → Applies to specific family/region (e.g., M7i in us‑east‑1).
+  New option: 1‑year Savings Plan for P5/P5en GPUs (up to 40% savings).
+  👉 More flexible than Reserved Instances, ideal for predictable workloads.
+
+-->How do you select the instance type?
+a)Workload type → Compute, memory, storage, GPU.
+  Performance needs → vCPUs, RAM, network throughput.
+  Cost optimization → Graviton3 for best price/performance.
+  Region availability → Some families limited to certain regions. 
+  👉 Example: ML training → P5; Big data → R7i; General workloads → M7i/Graviton3.
+
+-->What is the difference between system status check and instance status check?
+a)System Status Check: Detects AWS infrastructure issues (e.g., host hardware, networking, power).
+  Instance Status Check: Detects problems inside the VM (e.g., OS crash, misconfigured networking).
+  👉 If system check fails → AWS fixes; if instance check fails → you must troubleshoot.
+
+-->How to create an alarm on AWS EC2?
+a) Go to CloudWatch → Alarms → Create Alarm.
+   Select EC2 metric (CPUUtilization, StatusCheckFailed).
+   Define threshold (e.g., CPU > 80% for 5 minutes).
+   Attach SNS notification (email/SMS).
+    👉 Example: Alarm triggers if StatusCheckFailed_Instance = 1 → sends alert.
+
+
+##################################################################################
+What is S3 bucket?
+What is versioning in S3?
+What are the storage class in S3?
+What is the lifecycle manager?
+What is the use of glacier?
+What is the use of Deep Archival Glacier?
+How to make an object public in S3?
+
+################################################################################
+1- when vpc peering i have same cidr block gives to both IP it will connect? if not then what is meaning of overlaping in this?   
+2- how to connect 2 different aws account?
+3- on running instance after launch how to change SG?
+4- how to block ip address in vpc? 
+5- what is cool down period in auto scaling?
+6- what is s3 classes?
+7- diference between glacier & deep arcieve glacier
+8- how to find port number in linux  ]
+9- how to set timing of server in linux? 
+10- what is DB Instance and parameter group in RDS? /etc/my.cnf
+11- Can we change windows server password?  
+12- How to host s3 static website?
+13- How to give specific access to any user using IAM?
+14- How to find size of any file in linux? du -sh filename
+15- Where new files are saved in Linux?
+
+1- Explain the three basic types of cloud services and the AWS products that are built based on them?
+
+Computing- EC2, Elastic Beanstalk, Lambda, Auto-Scaling
+Storage- S3, Glacier, Elastic Block Storage, Elastic File System
+Networking- VPC, Amazon CloudFront, Route53
+2- How do you upgrade or downgrade a system with near-zero downtime?
+
+Open EC2 console
+Choose Operating System AMI
+Launch an instance with the new instance type
+Install all the updates
+Install applications
+Test the instance to see if it’s working
+If working, deploy the new instance and replace the older instance
+Once it’s deployed, you can upgrade or downgrade the system with near-zero downtime.
+3- What are the native AWS Security logging capabilities?
+
+AWS CloudTrail
+
+AWS Config
+
+4- What is a DDoS attack, and what services can minimize them?
+
+AWS Shield
+AWS WAF
+Amazon Route53
+Amazon CloudFront
+ELB
+VPC
+
+5- What are the different types of virtualization in AWS, and what are the differences between them?
+Hardware Virtual Machine (HVM)
+
+Paravirtualization (PV)
+
+Paravirtualization on HVM 
+
+6- Name some of the AWS services that are not region-specific!!
+
+IAM
+Route 53
+Web Application Firewall 
+CloudFront
+S3
+
+7- What are the different types of EC2 instances based on their costs?
+On-demand Instance
+
+Spot Instance
+
+Reserved Instance
+
+8- What are the common types of AMI designs?
+
+Fully Baked AMI
+JeOS AMI (just enough operating system)
+Hybrid AMI
+https://aws.amazon.com/answers/config...
+
+9- How can you recover/login to an EC2 instance for which you have lost the key?
+
+Detach the root volume for the instance
+
+Attach the volume to a temporary instance (Prefer same version of OS)
+Modify the configuration file
+Attach volume to origianal Instance
+Restart the original instance
+
+
+10- What are the security features in AWS VPC?
+Security groups
+Network access control lists
+Flow logs
+11- How can you add an existing instance to a new Auto Scaling group?
+
+Login to EC2 Console ..Select Instance ...Actions  Instance Settings Attach to AutoScaling Group .. Attach to existing AutoScalingGroup or Create new.
+
+
+####################################################################
+Q-1 How do I run systems in the Amazon EC2 environment?
+Q-2 What is the difference between using the local instance store and Amazon Elastic Block Store (Amazon EBS) for the root device?
+Q-3 How many instances can I run in Amazon EC2?
+Q-4 How quickly can I scale my capacity both up and down?
+Q-5 How can I request a limit increase?
+Q-6 How can I check what I am charged for?
+Q-7 What is the difference between c4 and c5 class instances?
+Q-8 What are the Load Balancers you have worked with?
+Q-9 What are the security options available to secure EC2 Instance?
+Q-10 Will, I lose the metrics data if I disable monitoring for an Amazon EC2 instance?
+Q-11 Can I access the metrics data for a terminated Amazon EC2 instance or a deleted Elastic Load Balancer?
+Q-12 What is the difference between hibernate and stop?
+Q-13 Can I enable hibernation on an existing instance? NO
+Q-14 What is a Convertible RI?
+Q-15 What is the load balancing algorithm with ELB?
+
+
+#################################################################33
+Q: What is Amazon S3?
+Q: What is difference between object storage and block storage? 1g = 1.1g
+Q: How much data can I store in Amazon S3? 256TB
+Q: What storage classes does Amazon S3 offer?
+Q: How reliable is Amazon S3?
+Q: What is a Provisioned Capacity Unit (PCU) and when should it use PCU? (150MB/s)
+Q: S3 is a global service!! Why do I need to select a region while creating S3 bucket?
+Q: How do I decide which AWS Region to store my data in?
+Q: How will I be charged and billed for my use of Amazon S3?
+Q:  How durable is Amazon S3?
+Q:  What checksums does Amazon S3 employ to detect data corruption? (MD5 checksums & cyclic redundancy checks.)
+Q:  What is Versioning?
+Q: How am I charged for using Versioning?
+Q: How many buckets can I create in my AWS account? 100
+
+###################################################################3
+
+Q- What are the components of Amazon VPC?
+a- A Virtual Private Cloud
+b- Subnet
+c- Internet Gateway
+d- NAT Gateway
+e- Virtual private gateway
+f- Peering Connection
+g- VPC Endpoints
+h- Egress-only Internet Gateway
+i- Transit Gateways
+
+Q- What are the types of Subnet? 
+Q- What are the connectivity options for my Amazon VPC? 
+a- The internet (via an internet gateway)
+b- Your corporate data center using an AWS Site-to-Site VPN connection (via the virtual private gateway)
+c- Both the internet and your corporate data center (utilizing both an internet gateway and a virtual private gateway)
+d- Other AWS services (via internet gateway, NAT, virtual private gateway, or VPC endpoints)
+e- Other Amazon VPCs (via VPC peering connections)
+
+Q- Are there any bandwidth limitations for Internet gateways? 
+Q- How do instances without public IP addresses access the Internet. NAT
+Q- Does traffic go over the internet when two instances communicate using public IP addresses?
+Q- Can I use my public IPv4 addresses in VPC and access them over the Internet?
+Q- Can I change the size of a VPC? 10.0.0.0/20 = 10.0.1.0/20
+Q-  Can I change the private IP addresses of an Amazon EC2 instance while it is running and/or stopped within a VPC? 10.0.0.99/24
+Q- Can I assign any IP address to an instance?
+Q- What are the differences between security groups in a VPC and network ACLs in a VPC?
+Q- Can Amazon EC2 instances within a VPC communicate with Amazon EC2 instances not within a VPC?
+Q- Can I monitor the network traffic in my VPC? 
+Q- Can a VPC span multiple Availability Zones? 
+Q- Can a subnet span Availability Zones?
+
+
+
+#################################################
+Q. How do I specify which Availability Zone my Amazon EC2 instances are launched in?
+Q. Am I charged for network bandwidth between instances in different subnets?
+Q. What is a default VPC?
+Q. Do I need to have a VPN connection to use a default VPC?
+Q. Can I attach or detach one or more network interfaces to an EC2 instance while it’s running?
+Q. Can I attach a network interface in one Availability Zone to an instance in another Availability Zone?
+Q. Will I get charged for an Elastic IP Address that is associated to a network interface but the network interface isn’t attached to a running instance?
+Q. Can I detach the primary interface (eth0) on my EC2 instance?
+Q. Can I create a peering connection to a VPC in a different region?
+Q. Can I peer my VPC with a VPC belonging to another AWS account?
+Q. Can I peer two VPCs with matching IP address ranges?
+Q. Do I need an Internet Gateway to use peering connections?
+Q. If I delete my side of a peering connection, will the other side still have access to my VPC?
+Q. If I peer VPC A to VPC B and I peer VPC B to VPC C, does that mean VPCs A and C peer?
+Q. What if my peering connection goes down?
+Q. How do DNS translations work with Inter-Region VPC Peering?
+Q. Can I reference security groups across an Inter-Region VPC Peering connection?
+Q. Does Inter-Region VPC Peering support with IPv6?
+Q. How many IP ranges can I bring via BYOIP?
+Q. How many VPCs, subnets, Elastic IP addresses, and internet gateways can I create?
+
+You can have:
+
+Five Amazon VPCs per AWS account per region
+Two hundred subnets per Amazon VPC
+Five Amazon VPC Elastic IP addresses per AWS account per region
+One internet gateway per Amazon VPC
+
+#####################################################################
+What is the AWS billing console?
+How to check AWS Bills?
+How to check what are the charges you will pay for EC2?
+What is AWS Cost Explorer?
+What is cost optimizer?
+What is AWS Savings Plan?
+What is the sequence of AWS RI, Savings Plan and On-demand Charges?
+How do you set a budget for your AWS bills?
+
+#####################################################
+AWS EC2 Interview Questions and Answers for Experienced
+What are the type of virtualization do we have on AWS Platform?
+What are the type of root device?
+What are the type of EBS Volumes and the use cases?
+What is difference between t2.micro and t3.micro?
+Why do we attach IAM role with EC2 machine while creating it?
+What is Advantage of IAM role with EC2?
+What are the usages of TAGs with EC2 / AWS Resources?
+What is T2/T3 unlimited option?
+What are the type of Hypervisors in AWS?
+How can we recover lost ec2 ssh key?
+How to check shared AMIs?
+
+#######################################################
+1- What is the autoscaling group? 
+2- Can we create an autoscaling group without launch configuration? 
+3- What is Min, Max, and Desired Capacity in AWS AutoScaling Group? 
+4- How to set time-based auto-scaling? 
+5- How to scale servers based on response time? 
+6- How to suspend the autoscaling group? 
+7- How to terminate the oldest instance in the autoscaling group? 
+8- How to create scale in and scale out the policy? 
+9- How to set alerts for the autoscaling group? 
+10- How to suspend individual action on the autoscaling group?
+
+########################################################
+If the System Status check fails, who is responsible?
+If the Instance status check fails, how is responsible?
+How to recover if any of the instance status check fails?
+
+########################################################
+
+AWS Scenario-Based Interview Questions
+
+1️⃣ Your application is down behind an Application Load Balancer. How will you troubleshoot?
+
+2️⃣ EC2 instances are running but not reachable. What could be the possible issues?
+
+3️⃣ Your Auto Scaling Group is not launching new instances under load. What will you check?
+
+4️⃣ S3 bucket data is accidentally deleted. How can you recover it?
+
+5️⃣ Your application is facing high latency in production. How would you investigate?
+
+6️⃣ You need to secure sensitive data (passwords, API keys) in AWS. What services will you use?
+
+7️⃣ Your CI/CD pipeline needs to deploy applications to AWS automatically. How will you design it?
+
+8️⃣ A Lambda function is failing intermittently. How will you debug it?
+
+9️⃣ You need to design a highly available and fault-tolerant architecture. What components will you use?
+
+🔟 Cloud costs are unexpectedly high. How will you analyze and optimize them?
+
+
+
+Here’s a **simple, beginner‑friendly guide** on **how to mount an S3 bucket on an EC2 instance** using **s3fs-fuse** (the most common method).
+
+
+# ✅ **Prerequisites**
+
+1.  An **S3 bucket** created (example: `my-bucket-demo`)
+2.  An **EC2 Linux instance** (Amazon Linux 2 / Ubuntu)
+3.  EC2 must have **IAM Role** with this policy:
+        AmazonS3FullAccess
+    (Or custom permissions: `s3:GetObject`, `s3:PutObject`, `s3:ListBucket`)
+
+***
+
+# 🟦 **Step 1: Install s3fs-fuse**
+
+### For Amazon Linux 2:
+
+```bash
+sudo yum install -y git automake fuse fuse-devel gcc-c++ make openssl-devel
+sudo yum install -y s3fs-fuse
+```
+skip step2 it is for password here we are using iam role
+
+# 🟦 **Step 3: Create a mount point**
+
+```bash
+sudo mkdir /mnt/s3bucket
+```
+
+***
+
+# 🟦 **Step 4: Mount the S3 bucket**
+
+### If using IAM Role on EC2 (recommended):
+
+```bash
+sudo s3fs my-bucket-demo /mnt/s3bucket -o iam_role=auto -o allow_other
+```
+
+# 🟩 **Step 5: Verify the mount**
+
+```bash
+df -h
+```
+
+You should see the S3 bucket mounted.
+
+Test by creating a file:
+
+```bash
+echo "hello" | sudo tee /mnt/s3bucket/test.txt
+```
+
+Check S3 bucket—file should appear.
+
+***
+
+# 🟧 **(Optional) Step 6: Auto‑mount on reboot**
+
+Edit fstab:
+
+```bash
+sudo nano /etc/fstab
+```
+
+Add this line:
+
+### IAM Role:
+
+    s3fs#my-bucket-demo /mnt/s3bucket fuse _netdev,iam_role=auto,allow_other 0 0
+
+### Access Keys:
+
+
+```bash
+sudo mount -a
+```
+
+***
+
+# 🎉 Done!
+
+Feature			aws s3 cp		aws s3 sync
+Copy one file		✔ Yes		❌ No
+Copy folder	✔ Yes (with --recursive)	✔ Yes
+Copies only changed files	❌ No		✔ Yes
+Deletes extra files	❌ No		✔ Yes (--delete)
+Best for			Simple copy	Keeping folders identical
+
+

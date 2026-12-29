@@ -1,0 +1,31 @@
+Why do we want to hire you?
+With 5 years of experience managing Linux systems in production environments, I bring both technical depth and operational discipline. I’ve led incident recovery, implemented automation that reduced the time by 30% for reoccuring tasks. Beyond technical skills, I focus on clear communication and stakeholder alignment, which ensures business continuity. I believe TCS offers the scale and innovation where I can contribute immediately and grow myself parallely.
+
+Why are you leaving your current company?
+I’ve learned a lot in my current role, especially in Linux troubleshooting and AWS operations, and I’m grateful for the opportunities. However, I feel it’s the right time to take on larger-scale challenges and responsibilities. TCS’s global projects and emphasis on innovation align perfectly with my long-term goal of leading hybrid cloud operations teams. I see this as a natural fit for my career progression.
+
+
+why do you want to join tcs?
+I want to join TCS because of its strong reputation for stability, values, and long-term career growth. I admire how TCS balances innovation with discipline in IT service delivery. For me, joining TCS is not just about a job, but about building a career where I can grow steadily and contribute to a respected organization.
+
+Tell me about yourself:
+I’m a Linux System Administrator with 5 years of experience in managing production environments, troubleshooting boot and performance issues, and implementing automation for efficiency. I’ve worked extensively with VMware and AWS hybrid setups, focusing on SLA-driven operations. Beyond technical skills, I value clear communication and teamwork, ensuring business continuity and stakeholder satisfaction.
+
+
+Strengths:
+-->Structured Problem-Solving
+-->Continuous Learning & Adaptability
+-->Technical Depth in Troubleshooting
+
+weakness:
+-->Detail-Oriented to a Fault.
+-->Delegation Hesitation.
+
+How do you handle pressure or tight deadlines?
+I prioritize based on business impact, communicate clearly with stakeholders, and rely on structured runbooks. For example, during a critical outage, I restored services within 30 minutes by following a documented recovery plan and keeping stakeholders updated."
+
+Describe a conflict you resolved in your team?
+During a patch rollout, one engineer wanted extended downtime while another resisted. I facilitated a compromise by aligning with SLA requirements and scheduling a phased rollout. This ensured stability and team harmony.
+
+Where do you see yourself in 5 years?
+I see myself leading a hybrid cloud operations team, driving automation, SLA excellence, and mentoring others. I want to balance technical leadership with people management, contributing to organizational growth."
